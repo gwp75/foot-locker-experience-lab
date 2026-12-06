@@ -1,0 +1,490 @@
+<!doctype html>
+<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Foot Locker | Historie &amp; stijl</title>
+<style>
+*{box-sizing:border-box}html,body{height:100%;margin:0;overflow:hidden}body{background:#121519;color:#f8f6f2;font:15px system-ui}canvas{display:block;width:100%;height:100%;touch-action:none}button,a{font:inherit;color:inherit}button{cursor:pointer}button:focus-visible,a:focus-visible{outline:2px solid #fff;outline-offset:3px}
+#hud{position:absolute;inset:0;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;padding:clamp(12px,3vw,34px)}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.location{background:#15171ce8;border:1px solid #f8f6f237;padding:9px 13px;border-radius:4px;font-weight:650}.controls{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;pointer-events:auto}.controls>*{background:#15171ceb;border:1px solid #f8f6f250;text-decoration:none;padding:8px 11px;border-radius:4px}
+#aim{position:absolute;top:50%;left:50%;width:5px;height:5px;transform:translate(-50%,-50%);border-radius:100%;background:#fff;box-shadow:0 0 4px #000b}
+#start{position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(90deg,#0e1114c2,#0e111444);padding:20px}#start[hidden],#aim[hidden]{display:none}
+.card{background:#14171cef;border:1px solid #ddd6c866;border-top:3px solid #e14448;padding:24px clamp(20px,4vw,36px);width:min(440px,100%);box-shadow:0 14px 40px #0008}
+h1{font-size:clamp(27px,5vw,43px);line-height:1.04;margin:0 0 10px}p{line-height:1.5;margin:0 0 16px;color:#ddd9d2}.primary{background:#ed444c;color:#180a0a;border:0;border-radius:4px;padding:12px 19px;font-weight:750}.hint{align-self:center;background:#15171cdb;padding:8px 12px;border-radius:4px;text-align:center;color:#ebe6e0;font-size:.81rem}
+#move{display:none;pointer-events:auto;align-self:flex-start;grid-template-columns:repeat(3,44px);gap:5px}#move button{height:44px;background:#171b23df;border:1px solid #eee6;border-radius:6px;touch-action:none}#move button:first-child{grid-column:2}#move button:nth-child(2){grid-column:1}
+.touch-help{display:none}@media(pointer:coarse){#move{display:grid}.hint,.desktop-help{display:none}.touch-help{display:block}}@media(max-width:450px){.top{gap:4px}.controls>*{padding:7px}.location{font-size:12px}}
+#museum-guide{width:min(780px,calc(100% - 24px));max-height:86dvh;background:#17191d;color:#faf4ea;border:1px solid #736459;border-top:3px solid #df4d4c;border-radius:10px;padding:20px;box-shadow:0 12px 52px #000b}
+#museum-guide::backdrop{background:#070809bc}#museum-guide h2{margin:0;font-size:clamp(20px,4vw,27px)}.museum-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+#museum-guide button{background:#22262c;border:1px solid #6f6a63;border-radius:4px;padding:7px 13px}.museum-tabs{display:flex;gap:8px;margin-bottom:14px}.museum-tabs button[aria-pressed=true]{background:#f0d7b4;color:#221c15;border-color:#f0d7b4}
+#museum-catalog{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(245px,100%),1fr));gap:10px}#museum-catalog article{background:#202327;border:1px solid #45413d;border-radius:5px;padding:13px}
+#museum-catalog h3{margin:0 0 5px;font-size:1.04rem}#museum-catalog p{margin:3px 0 7px;font-size:.88rem}#museum-catalog .museum-meta{color:#e8bc83;font-size:.78rem;font-weight:650}#museum-catalog a{color:#f2d5a9;font-size:.82rem}</style></head>
+<body><canvas id="view" aria-label="Driedimensionale rondleiding door kamer 1" tabindex="0"></canvas>
+<div id="hud"><div class="top"><div class="location" id="location" aria-live="polite">Winkelstraat · Entree</div><div class="controls"><button id="restart">Terug naar entree</button><button id="museum-open" type="button">Collectie &amp; tijdlijn</button><a href="./plattegrond-museum.html">Plattegrond</a></div></div><div id="aim" hidden></div><div class="hint">WASD om te lopen · Muis om rond te kijken · Esc om de muis los te maken</div><div id="move" aria-label="Loopknoppen"><button data-move="KeyW" aria-label="Vooruit">↑</button><button data-move="KeyA" aria-label="Links">←</button><button data-move="KeyS" aria-label="Achteruit">↓</button><button data-move="KeyD" aria-label="Rechts">→</button></div></div>
+<div id="start"><div class="card"><h1>Historie &amp; stijl</h1><p class="desktop-help">Loop vanaf de rode loper kamer 1 binnen. Gebruik WASD om te lopen en kijk rond met je muis.</p><p class="touch-help">Loop met de pijltjes en sleep over het beeld om rond te kijken.</p><p id="error" hidden>Deze browser kan het 3D-model niet weergeven. <a href="./">Open de plattegrond</a>.</p><button class="primary" id="enter">Begin de rondleiding</button></div></div>
+<dialog id="museum-guide" aria-labelledby="museum-heading">
+<div class="museum-top"><h2 id="museum-heading">Kamer 1 · Foot Locker</h2><form method="dialog"><button aria-label="Sluiten">×</button></form></div>
+<div class="museum-tabs"><button type="button" data-museum-tab="sneakers">Sneakers</button><button type="button" data-museum-tab="timeline">Tijdlijn</button></div>
+<div id="museum-catalog"></div></dialog>
+<script>
+"use strict";
+const museumHistory={"timeline":[["1974","De eerste winkel","Foot Locker opent in de Puente Hills Mall in City of Industry, Californië.","https://www.annualreports.com/HostedData/AnnualReportArchive/f/NYSE_FL_2004.pdf#page=4"],["1998","Tuned Air bij Foot Locker","De Nike Air Max Plus debuteert bij Foot Locker. De TN groeit uit tot een vaste waarde in de sneakercultuur.","https://www.highsnobiety.com/p/nike-air-max-plus-hyper-blue-sunset-purple-release-date-price/"],["2001","Foot Locker, Inc.","Het moederbedrijf Venator Group neemt op 1 november de naam Foot Locker, Inc. aan.","https://www.sec.gov/Archives/edgar/data/850209/000095012302004331/y59968e10-k.txt"],["2024","50 jaar Foot Locker","Foot Locker viert het jubileum met een gelimiteerde collectie met Nike, adidas, New Balance, PUMA en Converse.","https://investors.footlocker-inc.com/news-releases/news-release-details/foot-locker-celebrates-50-years-sneaker-leadership-exclusive/"]],"shoes":[{"id":"tn","title":"Nike Air Max Plus (Tuned 1)","label":"Air Max Plus · TN","color":"Hyper Blue","year":"1998","short":"Debuut bij Foot Locker","detail":"De Air Max Plus van Sean McDowell debuteerde bij Foot Locker. Hyper Blue was een van de oorspronkelijke kleurstellingen.","source":"https://www.highsnobiety.com/p/nike-air-max-plus-hyper-blue-sunset-purple-release-date-price/","x":4.92,"z":5.54},{"id":"tiffany","title":"Nike SB Dunk Low ‘Tiffany’","label":"SB Dunk Low","color":"Tiffany","year":"2005","short":"Diamond Supply Co.","detail":"Het origineel uit 2005 combineerde turquoise panelen, zwart krokodillenreliëf en een zilveren Swoosh. De vermeende Foot Locker-restock is niet bevestigd in de documentatie van Nike SB.","source":"https://www.nike.com/launch/t/behind-design-sb-dunk-low-diamond","x":5.74,"z":5.54},{"id":"galaxy","title":"Nike Air Foamposite One ‘Galaxy’","label":"Foamposite One","color":"Galaxy","year":"2012","short":"NBA All-Star Weekend","detail":"De Galaxy-print en lichtgevende zool maakten de release herkenbaar. Foot Locker annuleerde de uitgifte bij meerdere House of Hoops-filialen vanwege veiligheidszorgen, waaronder in de Florida Mall in Orlando.","source":"https://abcnews.com/US/nike-foamposite-galaxy-shoe-70000-bid-riot-florida/story?id=15784216","x":6.56,"z":5.54},{"id":"gamma","title":"Air Jordan 11 ‘Gamma Blue’","label":"Air Jordan 11","color":"Gamma Blue","year":"2013","short":"Decemberrelease","detail":"De Gamma Blue verscheen in december 2013 en keerde in december 2025 terug. De Jordan 11 is een terugkerend model in het feestdagenseizoen.","source":"https://sneakernews.com/2025/06/24/air-jordan-11-gamma-blue-2025/","x":7.38,"z":5.54},{"id":"yeezy","title":"Nike Air Yeezy 2 ‘Red October’","label":"Air Yeezy 2","color":"Red October","year":"2014","short":"Verrassingsrelease via Nike.com","detail":"Nike lanceerde de volledig rode sneaker onverwacht via Nike.com op 9 februari 2014. De eerder aangekondigde Foot Locker-release ging niet door.","source":"https://sneakernews.com/2024/02/09/red-october-yeezy-2-10th-anniversary/","x":7.61,"z":6.48},{"id":"tn25","title":"Nike Air Max Plus ‘TN 25th Anniversary’","label":"Air Max Plus · TN 25","color":"25th Anniversary","year":"2023","short":"Vier kleuren, gekozen door fans","detail":"Foot Locker-fans stemden op vier TN-kleurstellingen. In het jubileummodel komen Sanguine, Palm, Hyper Blue en Fireberry samen. De uitgave was verkrijgbaar via Foot Locker en Nike.","source":"https://www.footlocker.nl/nl/inspiration/striper-hub/reviews/nike-tn-25th-anniversary.html","x":7.61,"z":7.32},{"id":"fl50","title":"Foot Locker 50th Anniversary Collection","label":"Foot Locker 50 jaar","color":"Jubileumcollectie","year":"2024","short":"Air Force 1 · Superstar · 550","detail":"Een jubileumcollectie met meerdere merken. Hier staan drie modellen uit de collectie naast elkaar: Nike Air Force 1, adidas Superstar en New Balance 550.","source":"https://investors.footlocker-inc.com/news-releases/news-release-details/foot-locker-celebrates-50-years-sneaker-leadership-exclusive/","x":7.61,"z":8.3}]};
+const view=document.querySelector('#view');
+const gl=view.getContext('webgl',{antialias:true});
+if(!gl){document.querySelector('#error').hidden=false;document.querySelector('#enter').hidden=true;}
+else { try{buildWalkthrough();}catch(error){console.error(error);document.querySelector("#error").hidden=false;document.querySelector("#enter").hidden=true;} }
+function buildWalkthrough(){
+ const program=gl.createProgram();
+ function compile(type,source){
+  const shader=gl.createShader(type);
+  gl.shaderSource(shader,source);gl.compileShader(shader);
+  if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(shader));
+  gl.attachShader(program,shader);
+ }
+ compile(gl.VERTEX_SHADER,`attribute vec3 p,n;attribute vec4 color;attribute vec2 uv;attribute vec3 surface;
+ uniform mediump vec3 eye;uniform vec3 right,up,forward;uniform vec2 lens;
+ varying vec3 world,normal,material;varying vec4 tint;varying vec2 tex;
+ void main(){
+  vec3 d=p-eye;float z=dot(d,forward);
+  gl_Position=vec4(dot(d,right)*lens.x,dot(d,up)*lens.y,1.003*z-.10015,z);
+  world=p;normal=n;tint=color;tex=uv;material=surface;
+ }`);
+ compile(gl.FRAGMENT_SHADER,`precision mediump float;
+ uniform vec3 eye;uniform sampler2D decal;uniform float useDecal;
+ varying vec3 world,normal,material;varying vec4 tint;varying vec2 tex;
+ float hash(vec2 p){return fract(sin(dot(mod(p,113.),vec2(12.9898,78.233)))*4375.18);}
+ vec3 lamp(vec3 position,vec3 tone,vec3 n,float power){
+  vec3 d=position-world;float r=dot(d,d);
+  float diffuse=max(dot(n,normalize(d)),0.);
+  return tone*power*(.16+.84*diffuse)/(1.+r*.66);
+ }
+ void main(){
+  vec4 base=tint;if(useDecal>.5){base*=texture2D(decal,tex);if(base.a<.05)discard;}
+  vec3 n=normalize(normal);
+  vec2 grain=abs(n.y)>.48?world.xz:(abs(n.z)>.48?world.xy:world.zy);
+  float gr=hash(floor(grain*108.));float coarse=hash(floor(grain*9.));
+  float detail=1.+(gr-.5)*material.x*.22+(coarse-.5)*material.x*.13;
+  if(material.y>.5){
+   vec2 grid=fract(world.xz*1.67);
+   float seam=smoothstep(.002,.014,min(min(grid.x,1.-grid.x),min(grid.y,1.-grid.y)));
+   detail*=mix(.68,1.,seam);
+  }
+  vec3 warm=vec3(1.,.83,.67);
+  float outside=smoothstep(9.68,10.45,world.z);
+  vec3 light=mix(vec3(.32,.33,.36),vec3(.69,.73,.80),outside);
+  light+=lamp(vec3(6.10,2.7,5.75),warm,n,1.8);
+  light+=lamp(vec3(6.55,2.66,7.36),warm,n,1.14);
+  light+=lamp(vec3(6.7,2.59,7.77),vec3(1.,.82,.64),n,1.08);
+  light+=lamp(vec3(5.1,2.69,8.85),vec3(.77,.85,1.),n,.86);
+  light+=lamp(vec3(6.,3.2,11.3),vec3(1.,.92,.8),n,.80);
+  vec3 facing=normalize(eye-world);
+  float edge=pow(1.-abs(dot(n,facing)),3.);
+  vec3 painted=base.rgb*detail*light;
+  painted=mix(painted,base.rgb,clamp(material.z,0.,1.));
+  if(base.a<.7&&useDecal<.5)painted+=vec3(.20,.29,.34)*edge;
+  gl_FragColor=vec4(painted,base.a);
+ }`);
+ gl.linkProgram(program);
+ if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
+ gl.useProgram(program);
+ const uniforms=Object.fromEntries(['eye','right','up','forward','lens','decal','useDecal'].map(name=>[name,gl.getUniformLocation(program,name)]));
+ const layout=[['p',3,0],['n',3,12],['color',4,24],['uv',2,40],['surface',3,48]].map(([name,size,offset])=>[gl.getAttribLocation(program,name),size,offset]);
+ const opaque=[],glass=[],decals=[],solids=[];
+ const textures=[];
+ const color=(hex,alpha=1)=>hex.match(/[0-9a-f]{2}/gi).map(v=>parseInt(v,16)/255).concat(alpha);
+ const paint=(hex,grain=.4,tile=0,emit=0,alpha=1)=>({rgb:color(hex,alpha),grain,tile,emit});
+ function vert(dest,p,n,m,uv=[0,0]){dest.push(...p,...n,...m.rgb,...uv,m.grain,m.tile,m.emit);}
+ const squareUV=[[0,0],[1,0],[1,1],[0,1]];
+ function quad(dest,ps,n,m){
+  for(const i of [0,1,2,0,2,3])vert(dest,ps[i],n,m,squareUV[i]);
+ }
+ const points=[[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]];
+ const faces=[[[1,0,0],[1,2,6,5]],[[-1,0,0],[4,7,3,0]],[[0,1,0],[3,7,6,2]],[[0,-1,0],[4,0,1,5]],[[0,0,1],[5,6,7,4]],[[0,0,-1],[0,3,2,1]]];
+ function box(x,y,z,w,h,d,m,rot=0,solid=false){
+  const dest=m.rgb[3]<1?[]:opaque;
+  const c=Math.cos(rot),s=Math.sin(rot);
+  const corners=points.map(([a,b,e])=>[x+a*w*c/2+e*d*s/2,y+b*h/2,z-a*w*s/2+e*d*c/2]);
+  for(const [[a,b,e],ids] of faces)quad(dest,ids.map(i=>corners[i]),[a*c+e*s,b,-a*s+e*c],m);
+  if(dest!==opaque)glass.push({center:[x,y,z],data:dest});
+  if(solid)solids.push([x-w/2,x+w/2,z-d/2,z+d/2]);
+ }
+ function ellipsoid(x,y,z,w,h,d,m,tilt=0,rotation=0){
+  const c=Math.cos(tilt),s=Math.sin(tilt),a=Math.cos(rotation),b=Math.sin(rotation);
+  function rotate(i,j,k){const v=i*c-j*s;return [a*v+b*k,i*s+j*c,-b*v+a*k];}
+  function point(lat,lon){
+   const u=Math.cos(lat)*Math.cos(lon),v=Math.sin(lat),t=Math.cos(lat)*Math.sin(lon);
+   const vtx=rotate(w*u/2,h*v/2,d*t/2),n=rotate(u/w,v/h,t/d),norm=Math.hypot(...n);
+   return [[x+vtx[0],y+vtx[1],z+vtx[2]],n.map(value=>value/norm)];
+  }
+  for(let i=0;i<8;i++)for(let j=0;j<12;j++){
+   const lat0=(i/8-.5)*Math.PI,lat1=((i+1)/8-.5)*Math.PI;
+   const lon0=j/6*Math.PI,lon1=(j+1)/6*Math.PI;
+   for(const [lat,lon] of [[lat0,lon0],[lat1,lon0],[lat1,lon1],[lat0,lon0],[lat1,lon1],[lat0,lon1]]){
+    const [p,n]=point(lat,lon);vert(opaque,p,n,m);
+   }
+  }
+ }
+ function sign(x,y,z,w,h,draw,rotation=0){
+  const surface=document.createElement('canvas');surface.width=1024;surface.height=512;
+  draw(surface.getContext('2d'),1024,512);
+  const texture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,texture);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,surface);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+  gl.generateMipmap(gl.TEXTURE_2D);
+  textures.push(texture);
+  const mesh=[];
+  const c=Math.cos(rotation),s=Math.sin(rotation);
+  const corners=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>[x+u*w*c/2,y+v*h/2,z-u*w*s/2]);
+  quad(mesh,corners,[s,0,c],paint('ffffff',0,0,.72));
+  decals.push({texture,data:mesh});
+ }
+ const charcoal=paint('282a2d',.6),black=paint('17191c',.45),metal=paint('444a50',.37),silver=paint('888d94',.32);
+ const roomFloor=paint('373636',.85,1),mallFloor=paint('a39b8d',.85,1),warm=paint('ffdfaa',0,0,1);
+ const red=paint('a9182b',1),redEdge=paint('641622',.8),white=paint('e1d8ce',.35);
+ const glazing=paint('7c9fb4',0,0,.7,.13), darkFabric=paint('292a27',.9);
+ function wall(x,z,w,d,m=charcoal){box(x,1.42,z,w,2.84,d,m,0,true);}
+ box(6.155,-.075,7.44,3.69,.15,4.87,roomFloor);
+ box(6.155,2.91,7.44,3.70,.14,4.87,paint('222325',.65));
+ box(5.96,-.09,12.76,9.2,.18,5.78,mallFloor);
+ box(5.96,3.47,12.45,9.2,.13,5.55,paint('a19b8e',.32));
+ wall(6.155,5.03,3.69,.14);
+ wall(8.01,7.44,.14,4.86);
+ wall(4.31,6.65,.14,3.27);
+ wall(4.31,9.63,.14,.51);
+ wall(4.31,8.83,.13,1.1,black);
+ for(let i=0;i<13;i++)box(4.39,1.36,8.33+i*.084,.047,2.67,.031,darkFabric);
+ for(const x of [4.42,7.9])box(x,.047,7.4,.035,.092,4.65,black);
+ for(const side of [[2.6,3.22],[9.94,3.84]])wall(side[0],9.875,side[1],.22,paint('292b2e',.75));
+ box(6.16,2.64,9.89,3.71,.46,.24,black);
+ const storefront=[[4.32,5.25],[6.68,7.99]];
+ for(const [a,b] of storefront){
+  const mid=(a+b)/2;
+  box(mid,1.24,9.875,b-a,2.39,.035,glazing,0,true);
+  box(mid,.06,9.875,b-a,.095,.105,metal);
+  box(mid,2.44,9.875,b-a,.081,.105,metal);
+  for(const x of [a,mid,b])box(x,1.24,9.875,.041,2.4,.078,metal);
+ }
+ const entrance=5.965;
+ box(entrance,.012,9.875,1.43,.018,.12,silver);
+ for(const [x,a] of [[5.34,-1.30],[6.59,1.30]]){
+  box(x,1.15,10.17,.65,2.24,.037,glazing,a);
+  for(const y of [.04,2.27])box(x,y,10.17,.66,.05,.058,metal,a);
+  for(const dx of [-.32,.32])box(x+dx*Math.cos(a),1.15,10.17-dx*Math.sin(a),.04,2.23,.055,metal,a);
+ }
+ box(entrance,.010,11.67,1.62,.023,3.46,red);
+ for(const x of [5.18,6.75])box(x,.024,11.67,.032,.006,3.46,redEdge);
+ for(let i=0;i<3;i++){
+  const z=10.63+i*1.52;
+  box(6.0,3.39,z,4.4,.065,.085,metal);
+  box(6.0,3.345,z,3.82,.024,.044,paint('f3e8d5',0,0,1));
+ }
+ wall(1.38,12.55,.14,5.4,paint('898276',.6));
+ wall(10.55,12.55,.14,5.4,paint('898276',.6));
+ wall(5.96,15.57,9.2,.14,paint('777269',.6));
+ for(const x of [2.4,9.58]){
+  box(x,1.45,10.04,.84,2.88,.5,paint('776c62',.62),0,true);
+  box(x,1.43,10.31,.026,2.47,.026,warm);
+  box(x,.24,12.9,1.32,.48,.54,paint('514940'),0,true);
+  box(x,.49,12.9,1.33,.06,.55,paint('62544a'));
+ }
+ function plate(ctx,width,height,title,subtitle,accent='e54b52'){
+  ctx.clearRect(0,0,width,height);
+  ctx.fillStyle='#'+accent;ctx.fillRect(22,140,9,216);
+  ctx.fillStyle='#f7f3e9';ctx.font='bold 83px system-ui';ctx.fillText(title,68,263,930);
+  ctx.fillStyle='#d9cfc5';ctx.font='32px system-ui';ctx.fillText(subtitle,72,329,900);
+ }
+ function storefrontLogo(ctx,w,h){
+  ctx.fillStyle='#0c0c0c';ctx.fillRect(0,0,w,h);
+  ctx.save();ctx.translate(8,29);ctx.scale(1.16,1.56);
+  ctx.fillStyle='#030303';ctx.fillRect(0,0,244,280);
+  ctx.translate(0,-6);
+  ctx.fillStyle='#fff';
+  ctx.fill(new Path2D('M31 179 Q35 162 56 143 L86 124 L101 116 L97 103 Q92 88 95 78 Q98 67 113 61 Q123 56 135 57 L141 60 L143 67 L141 75 L145 83 L145 87 L141 89 L144 94 L140 96 L140 102 Q138 107 130 106 L126 116 L142 119 L165 130 Q184 143 202 175 L204 181 Q194 199 167 207 L153 207 L152 218 L83 218 L80 207 L68 207 Q41 200 31 179 Z'));
+  ctx.fillStyle='#070707';
+  for(const path of [
+   'M96 84 Q96 68 117 62 L134 60 L138 64 L138 70 Q130 72 127 80 L124 87 Q114 84 110 89 L109 98 L112 107 L111 115 L102 111 L103 101 Z',
+   'M113 105 L119 107 L119 118 L126 120 L122 129 L117 124 L112 129 L107 119 Z',
+   'M58 146 L80 132 L81 139 L62 153 Z','M64 158 L82 144 L83 151 L68 165 Z',
+   'M89 131 L96 127 L101 216 L94 216 Z','M104 127 L110 131 L112 217 L105 217 Z',
+   'M120 133 L126 130 L124 217 L118 217 Z','M133 127 L140 129 L138 217 L131 217 Z',
+   'M148 130 L154 134 L150 216 L143 216 Z','M158 134 L178 148 L175 154 L158 143 Z','M158 149 L173 158 L171 166 L158 157 Z',
+   'M52 175 L66 164 L71 174 L83 178 L76 198 L69 196 Q56 187 52 175 Z',
+   'M165 177 L172 171 L181 166 L190 180 Q179 191 161 197 L156 195 Z'
+  ])ctx.fill(new Path2D(path));
+  ctx.fillStyle='#fff';
+  for(const y of [145,157,169]){ctx.beginPath();ctx.arc(115,y,1.65,0,6.3);ctx.fill();}
+  ctx.restore();
+  ctx.fillStyle='#fff';ctx.font='950 127px system-ui, sans-serif';ctx.textBaseline='middle';
+  ctx.fillText('FOOT LOCKER',322,260,w-369);
+ }
+ box(6.16,2.52,10.025,3.54,.56,.05,black);
+ sign(6.16,2.52,10.053,3.47,.53,storefrontLogo);
+ box(6.16,2.74,5.92,3.25,.04,.05,metal);
+ for(const x of [4.9,5.72,6.55,7.37]){
+  box(x,2.67,5.92,.1,.13,.115,black);
+  box(x,2.61,5.92,.075,.025,.082,warm);
+ }
+ for(const z of [7.03,8.61]){
+  box(6.21,2.79,z,2.55,.035,.075,metal);
+  box(6.21,2.765,z,2.17,.015,.033,warm);
+ }
+ const leftCase=paint('212225',.56), oak=paint('695644',.70);
+ const warmEdge=paint('ffce85',0,0,.92), steel=paint('52565b',.5);
+ const panel=paint('25292d',.5);
+ const archiveHead=paint('161719',.4);
+ box(6.155,2.50,5.096,3.55,.53,.024,archiveHead);
+ sign(6.155,2.50,5.112,3.36,.62,(ctx,w,h)=>plate(ctx,w,h,'FOOT LOCKER SINDS 1974','VIJF DECENNIA SNEAKERCULTUUR'));
+ function shortPanel(ctx,w,h,title,lines,accent='#f58a70'){
+  ctx.fillStyle='#17191c';ctx.fillRect(0,0,w,h);
+  ctx.strokeStyle='#746558';ctx.lineWidth=7;ctx.strokeRect(4,4,w-8,h-8);
+  ctx.fillStyle=accent;ctx.fillRect(46,45,95,10);
+  ctx.font='bold 114px system-ui';ctx.fillText(title,43,188,w-86);
+  ctx.fillStyle='#fff5e6';ctx.font='bold 63px system-ui';
+  lines.forEach((line,i)=>ctx.fillText(line,46,289+i*86,w-92));
+ }
+ museumHistory.timeline.forEach(([year,title],i)=>{
+  const x=4.935+i*.813;
+  box(x,1.98,5.103,.745,.50,.045,panel);
+  sign(x,1.98,5.129,.708,.465,(ctx,w,h)=>{
+   const words=title.split(' '), split=Math.ceil(words.length/2);
+   shortPanel(ctx,w,h,year,[words.slice(0,split).join(' '),words.slice(split).join(' ')].filter(Boolean));
+  });
+ });
+ function displayCase(x,z,w,d){
+  box(x,.49,z,w,.98,d,leftCase,0,true);
+  box(x,.980,z,w+.022,.047,d+.025,oak);
+  box(x,.88,z+d*.500,w-.11,.013,.025,warmEdge);
+  for(const a of [-1,1])box(x+a*(w/2-.021),1.25,z,.033,.52,d,glazing);
+  for(const a of [-1,1])box(x,1.25,z+a*(d/2-.021),w,.52,.025,glazing);
+  box(x,1.515,z,w,.022,d,glazing);
+  for(const a of [-1,1])for(const b of [-1,1]){
+   box(x+a*(w/2-.025),1.25,z+b*(d/2-.023),.039,.532,.038,steel);
+  }
+  for(const a of [-1,1]){
+   box(x,1.527,z+a*(d/2-.016),w,.025,.025,steel);
+   box(x+a*(w/2-.016),1.527,z,.025,.025,d,steel);
+  }
+ }
+ displayCase(6.15,5.53,3.28,.72);
+ displayCase(7.59,7.44,.68,2.89);
+ box(7.88,2.19,7.45,.025,.43,2.8,archiveHead);
+ sign(7.859,2.27,7.43,2.36,.47,(ctx,w,h)=>plate(ctx,w,h,'RELEASES & JUBILEA','2014 — 2024'),-Math.PI/2);
+ const midsole=[[-.50,.08],[-.44,.025],[-.21,0],[.12,.01],[.40,.015],[.49,.045],[.50,.12],[.36,.15],[.06,.14],[-.24,.14],[-.47,.15]];
+ const low=[[-.48,.13],[-.42,.235],[-.26,.27],[-.09,.33],[.11,.48],[.35,.49],[.46,.40],[.47,.12]];
+ const high=[[-.48,.13],[-.42,.235],[-.27,.28],[-.10,.35],[.08,.54],[.22,.63],[.39,.60],[.47,.53],[.47,.13]];
+ const archiveColors={
+  tn:['426eaa','d9dedb','151b26'],tiffany:['45bbae','eceae2','131515'],galaxy:['292b51','adcda2','151929'],
+  gamma:['1e1e25','316478','080b11'],yeezy:['bd222a','c92b32','a01421'],tn25:['9968b9','d5d9de','29293c'],
+  af1:['f1eee5','ddd7ca','1f2226'],superstar:['e7e3da','ddd4c6','15171c'],nb:['e9e9de','e4ded0','25272a']
+ };
+ function modelShoe(id,x,z,rotation=0,scale=1){
+  const [upper,sole,trim]=archiveColors[id],c=Math.cos(rotation),s=Math.sin(rotation);
+  const feet=id==='yeezy'||id==='galaxy'||id==='gamma';
+  const baseY=1.02, length=.47*scale, height=.42*scale, width=.165*scale;
+  const place=(u,v,d)=>[x+u*length*c+d*width*s,baseY+v*height,z-u*length*s+d*width*c];
+  const normal=(u,v,d)=>[u*c+d*s,v,-u*s+d*c];
+  function flat(points,n,m){for(let i=1;i<points.length-1;i++)for(const p of [points[0],points[i],points[i+1]])vert(opaque,place(...p),normal(...n),m);}
+  function form(profile,m,factor){
+   const center=[.035,.13,0];
+   for(let i=0;i<profile.length;i++){
+    const [u,v]=profile[i],[p,q]=profile[(i+1)%profile.length];
+    const waist=t=>factor*(.83+.14*Math.cos(t*3.1));
+    for(const side of [-1,1]){
+     const a=[u,v,side*waist(u)],b=[p,q,side*waist(p)];
+     const inset=.82;
+     const aOut=[u*inset,v*inset+.04,side*waist(u)*1.13];
+     const bOut=[p*inset,q*inset+.04,side*waist(p)*1.13];
+     flat([a,b,bOut,aOut],[0,.32,side*.95],m);
+     flat([aOut,bOut,[center[0],center[1],side*factor*1.14]],[0,0,side],m);
+    }
+    flat([[u,v,-waist(u)],[p,q,-waist(p)],[p,q,waist(p)],[u,v,waist(u)]],[0,.86,0],m);
+   }
+  }
+  const main=paint(upper,.86), rubber=paint(sole,.74), dark=paint(trim,.8);
+  form(midsole,rubber,.47);
+  form(feet?high:low,main,.46);
+  const outer=.531;
+  function stripe(poly,m){flat(poly.map(([u,v])=>[u,v,outer]),[0,0,1],m);}
+  stripe([[-.40,.133],[.38,.133],[.446,.19],[.425,.23],[-.34,.182]],dark);
+  if(id==='tn'||id==='tn25'){
+   for(let i=0;i<6;i++){
+    const u=-.315+i*.118,v=.335+Math.max(0,i-2)*.034;
+    stripe([[u,.17],[u+.038,.17],[u+.105,v],[u+.075,v]],paint(i%2&&id==='tn25'?'c44c7d':trim,.3));
+   }
+   for(let i=0;i<4;i++){const u=-.3+i*.16;stripe([[u,.054],[u+.10,.058],[u+.106,.105],[u-.008,.105]],paint(id==='tn25'?'d1ae58':'405963',.3,.0,.12));}
+  }else if(id==='tiffany'){
+   stripe([[.18,.18],[.43,.18],[.429,.44],[.28,.43]],dark);
+   stripe([[-.45,.16],[-.31,.16],[-.24,.248],[-.40,.233]],dark);
+   stripe([[-.19,.224],[-.106,.198],[.30,.337],[.136,.247],[-.113,.234]],paint('d9dce1',.3));
+  }else if(id==='galaxy'){
+   stripe([[-.39,.19],[-.19,.268],[.05,.252],[.28,.431],[.43,.37],[.31,.205]],paint('83558d',.65));
+   for(let i=0;i<17;i++){const u=-.33+(i*17%27)*.026,v=.19+(i*7%12)*.013;stripe([[u,v],[u+.016,v+.013],[u+.023,v]],paint(i%3?'e8cbbb':'79cad1',0,0,.28));}
+  }else if(id==='yeezy'){
+   stripe([[-.21,.185],[-.097,.178],[.039,.392],[-.065,.375]],paint('ed343e',.6));
+   for(let i=0;i<6;i++){const u=.19+(i%3)*.07,v=.31+Math.floor(i/3)*.08;stripe([[u,v],[u+.04,v+.021],[u+.047,v-.024]],paint('800a1c',.75));}
+  }else if(id==='gamma'){
+   stripe([[-.45,.134],[.445,.134],[.44,.269],[.14,.28],[-.13,.207],[-.43,.20]],paint('060609',.14));
+   stripe([[.24,.48],[.27,.53],[.30,.50],[.29,.456]],paint('32a4aa',.2,.0,.16));
+  }else if(id==='nb'){
+   stripe([[-.10,.21],[-.06,.21],[-.06,.365],[.07,.23],[.10,.23],[.10,.38],[.065,.38],[.065,.29],[-.035,.395],[-.10,.395]],dark);
+  }else if(id==='superstar'){
+   for(let i=0;i<3;i++){const u=-.12+i*.09;stripe([[u,.21],[u+.035,.21],[u+.095,.403],[u+.055,.40]],dark);}
+   stripe([[-.468,.137],[-.25,.148],[-.24,.235],[-.42,.224]],paint('e1d2b1',.48));
+  }else{
+   stripe([[-.16,.24],[-.075,.209],[.28,.335],[.118,.25],[-.075,.241]],dark);
+  }
+  for(let i=0;i<4;i++){
+   const [px,py,pz]=place(-.17+i*.065,.29+i*.038,0);
+   box(px,py,pz,.019*scale,.010*scale,.09*scale,paint(id==='yeezy'?'ce2830':'eeeae4',.38),rotation);
+  }
+ }
+ museumHistory.shoes.forEach((shoe,i)=>{
+  const side=i>3,angle=side?-Math.PI/2:0;
+  if(shoe.id==='fl50'){
+   ['af1','superstar','nb'].forEach((id,j)=>modelShoe(id,shoe.x,shoe.z+(j-1)*.25,angle,.59));
+  }else modelShoe(shoe.id,shoe.x,shoe.z,angle);
+  const signX=side?7.229:shoe.x,signZ=side?shoe.z:5.909;
+  sign(signX,1.105,signZ,side?.74:.70,.205,(ctx,w,h)=>{
+   ctx.fillStyle='#201c1a';ctx.fillRect(0,0,w,h);
+   ctx.font='bold 100px system-ui';ctx.fillStyle='#fff1db';ctx.fillText(shoe.label,41,173,925);
+   ctx.font='67px system-ui';ctx.fillStyle='#e2bc84';ctx.fillText(shoe.color+' · '+shoe.year,42,289,925);
+   ctx.font='52px system-ui';ctx.fillStyle='#e5ded2';ctx.fillText(shoe.short,42,395,930);
+  },angle);
+ });
+ function upload(data){
+  const buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);
+  return [buffer,data.length/15];
+ }
+ const structure=upload(opaque);
+ for(const object of [...decals,...glass])object.mesh=upload(object.data);
+ function draw([buffer,count]){
+  gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+  for(const [location,size,offset] of layout){
+   gl.enableVertexAttribArray(location);gl.vertexAttribPointer(location,size,gl.FLOAT,false,60,offset);
+  }
+  gl.drawArrays(gl.TRIANGLES,0,count);
+ }
+ const start=document.querySelector('#start'), aim=document.querySelector('#aim');
+ const location=document.querySelector('#location');
+ const keys=new Set(), movementKeys=new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight']);
+ let active=false, x=entrance,z=13.12,yaw=0,pitch=.035,needRender=true,drag=null,region='';
+ function reset(){x=entrance;z=13.12;yaw=0;pitch=.035;keys.clear();needRender=true;}
+ const radius=.20;
+ function reachable(nextX,nextZ){
+  if(nextX<1.53||nextX>10.38||nextZ<5.19||nextZ>15.31)return false;
+  if(nextZ<9.91&&(nextX<4.48||nextX>7.84))return false;
+  for(const [x0,x1,z0,z1] of solids){
+   const dx=nextX-Math.max(x0,Math.min(x1,nextX)),dz=nextZ-Math.max(z0,Math.min(z1,nextZ));
+   if(dx*dx+dz*dz<radius*radius)return false;
+  }
+  return true;
+ }
+ function motion(dt){
+  const longitudinal=Number(keys.has('KeyW')||keys.has('ArrowUp'))-Number(keys.has('KeyS')||keys.has('ArrowDown'));
+  const sideways=Number(keys.has('KeyD')||keys.has('ArrowRight'))-Number(keys.has('KeyA')||keys.has('ArrowLeft'));
+  if(!active||guide.open||(!longitudinal&&!sideways))return;
+  const speed=2.15*dt/Math.hypot(longitudinal,sideways);
+  const dx=(longitudinal*Math.sin(yaw)+sideways*Math.cos(yaw))*speed;
+  const dz=(-longitudinal*Math.cos(yaw)+sideways*Math.sin(yaw))*speed;
+  if(reachable(x+dx,z))x+=dx;
+  if(reachable(x,z+dz))z+=dz;
+  needRender=true;
+ }
+ function render(){
+  const density=Math.min(1.7,devicePixelRatio||1);
+  const width=Math.max(1,Math.round(view.clientWidth*density)),height=Math.max(1,Math.round(view.clientHeight*density));
+  if(view.width!==width||view.height!==height){view.width=width;view.height=height;}
+  gl.viewport(0,0,view.width,view.height);
+  gl.clearColor(.07,.08,.10,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  const a=Math.sin(yaw),b=Math.cos(yaw),s=Math.sin(pitch),c=Math.cos(pitch);
+  const aspect=view.width/view.height, focal=1/Math.tan(Math.PI/5.5);
+  gl.uniform3f(uniforms.eye,x,1.63,z);gl.uniform3f(uniforms.right,b,0,a);
+  gl.uniform3f(uniforms.up,-a*s,c,b*s);gl.uniform3f(uniforms.forward,a*c,s,-b*c);
+  gl.uniform2f(uniforms.lens,Math.min(focal/aspect,2.1),focal);
+  gl.enable(gl.DEPTH_TEST);gl.disable(gl.BLEND);
+  gl.uniform1f(uniforms.useDecal,0);draw(structure);
+  gl.uniform1f(uniforms.useDecal,1);gl.uniform1i(uniforms.decal,0);
+  gl.activeTexture(gl.TEXTURE0);
+  for(const {texture,mesh} of decals){gl.bindTexture(gl.TEXTURE_2D,texture);draw(mesh);}
+  gl.uniform1f(uniforms.useDecal,0);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+  gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);gl.frontFace(gl.CCW);
+  const distance=({center:[a,b,c]})=>(a-x)**2+(b-1.63)**2+(c-z)**2;
+  gl.depthMask(false);for(const {mesh} of glass.sort((a,b)=>distance(b)-distance(a)))draw(mesh);gl.depthMask(true);
+  gl.disable(gl.CULL_FACE);
+  const current=z<9.87?'Kamer 1 · Historie & stijl':'Winkelstraat · Entree';
+  if(current!==region){region=current;location.textContent=current;}
+  view.dataset.ready='true';
+ }
+ function look(dx,dy){
+  yaw+=dx*.0026;pitch=Math.max(-1.26,Math.min(1.26,pitch-dy*.0026));needRender=true;
+ }
+ function lockMouse(){
+  if(!matchMedia('(pointer:coarse)').matches){
+   try{view.requestPointerLock?.()?.catch(()=>{});}catch{}
+  }
+ }
+ document.querySelector('#enter').addEventListener('click',()=>{
+  active=true;start.hidden=true;aim.hidden=false;view.focus();lockMouse();
+ });
+ const guide=document.querySelector('#museum-guide');
+ const catalog=document.querySelector('#museum-catalog');
+ function addEntry(title,description,source,meta){
+  const card=document.createElement('article');
+  const label=document.createElement('p');label.className='museum-meta';label.textContent=meta;
+  const heading=document.createElement('h3');heading.textContent=title;
+  const body=document.createElement('p');body.textContent=description;
+  const citation=document.createElement('a');citation.href=source;citation.target='_blank';citation.rel='noopener noreferrer';citation.textContent='Bron bekijken';
+  card.append(label,heading,body,citation);catalog.append(card);
+ }
+ function showGuide(tab){
+  catalog.replaceChildren();
+  document.querySelectorAll('[data-museum-tab]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.museumTab===tab)));
+  if(tab==='timeline')museumHistory.timeline.forEach(([year,title,body,source])=>addEntry(title,body,source,year));
+  else museumHistory.shoes.forEach(shoe=>addEntry(shoe.title,shoe.detail,shoe.source,shoe.year+' · '+shoe.short));
+ }
+ document.querySelectorAll('[data-museum-tab]').forEach(button=>button.addEventListener('click',()=>showGuide(button.dataset.museumTab)));
+ document.querySelector('#museum-open').addEventListener('click',()=>{
+  keys.clear();if(document.pointerLockElement===view)document.exitPointerLock();
+  showGuide('sneakers');guide.showModal();
+ });
+ guide.addEventListener('close',()=>{keys.clear();if(active)view.focus();});
+ document.querySelector('#restart').addEventListener('click',()=>{reset();view.focus();});
+ document.addEventListener('keydown',event=>{
+  if(active&&!guide.open&&movementKeys.has(event.code)){event.preventDefault();keys.add(event.code);}
+ });
+ document.addEventListener('keyup',event=>keys.delete(event.code));
+ window.addEventListener('blur',()=>keys.clear());
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)keys.clear();});
+ document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElement!==view)keys.clear();});
+ document.addEventListener('mousemove',event=>{if(document.pointerLockElement===view)look(event.movementX,event.movementY);});
+ view.addEventListener('pointerdown',event=>{
+  if(!active||document.pointerLockElement===view)return;
+  drag={id:event.pointerId,x:event.clientX,y:event.clientY,moved:false};view.setPointerCapture(event.pointerId);
+ });
+ view.addEventListener('pointermove',event=>{
+  if(drag?.id!==event.pointerId)return;
+  const dx=event.clientX-drag.x,dy=event.clientY-drag.y;look(dx,dy);
+  drag={id:event.pointerId,x:event.clientX,y:event.clientY,moved:drag.moved||Math.abs(dx)+Math.abs(dy)>0};
+ });
+ view.addEventListener('pointerup',event=>{
+  if(drag?.id!==event.pointerId)return;
+  if(!drag.moved&&event.pointerType==='mouse')lockMouse();
+  drag=null;
+ });
+ view.addEventListener('pointercancel',()=>{drag=null;});
+ for(const button of document.querySelectorAll('[data-move]')){
+  button.addEventListener('pointerdown',event=>{
+   event.preventDefault();button.setPointerCapture(event.pointerId);keys.add(button.dataset.move);
+  });
+  for(const type of ['pointerup','pointercancel','lostpointercapture'])button.addEventListener(type,()=>keys.delete(button.dataset.move));
+ }
+ new ResizeObserver(()=>{needRender=true;}).observe(view);
+ let last=performance.now();
+ function frame(now){
+  motion(Math.min(.05,(now-last)/1000));last=now;
+  if(needRender){render();needRender=false;}
+  requestAnimationFrame(frame);
+ }
+ render();
+ requestAnimationFrame(frame);
+}
+</script></body></html>
