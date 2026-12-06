@@ -1,0 +1,441 @@
+<!doctype html>
+<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Foot Locker | Materiaal, stijl & kleur</title>
+<style>
+*{box-sizing:border-box}html,body{height:100%;margin:0;overflow:hidden}body{background:#121519;color:#f8f6f2;font:15px system-ui}canvas{display:block;width:100%;height:100%;touch-action:none}button,a{font:inherit;color:inherit}button{cursor:pointer}button:focus-visible,a:focus-visible{outline:2px solid #fff;outline-offset:3px}
+#hud{position:absolute;inset:0;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;padding:clamp(12px,3vw,34px)}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.location{background:#15171ce8;border:1px solid #f8f6f237;padding:9px 13px;border-radius:4px;font-weight:650}.controls{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;pointer-events:auto}.controls>*{background:#15171ceb;border:1px solid #f8f6f250;text-decoration:none;padding:8px 11px;border-radius:4px}
+#aim{position:absolute;top:50%;left:50%;width:5px;height:5px;transform:translate(-50%,-50%);border-radius:100%;background:#fff;box-shadow:0 0 4px #000b}
+#start{position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(90deg,#0e1114c2,#0e111444);padding:20px}#start[hidden],#aim[hidden]{display:none}
+.card{background:#14171cef;border:1px solid #ddd6c866;border-top:3px solid #e14448;padding:24px clamp(20px,4vw,36px);width:min(440px,100%);box-shadow:0 14px 40px #0008}
+h1{font-size:clamp(27px,5vw,43px);line-height:1.04;margin:0 0 10px}p{line-height:1.5;margin:0 0 16px;color:#ddd9d2}.primary{background:#ed444c;color:#180a0a;border:0;border-radius:4px;padding:12px 19px;font-weight:750}.hint{align-self:center;background:#15171cdb;padding:8px 12px;border-radius:4px;text-align:center;color:#ebe6e0;font-size:.81rem}
+#move{display:none;pointer-events:auto;align-self:flex-start;grid-template-columns:repeat(3,44px);gap:5px}#move button{height:44px;background:#171b23df;border:1px solid #eee6;border-radius:6px;touch-action:none}#move button:first-child{grid-column:2}#move button:nth-child(2){grid-column:1}
+.touch-help{display:none}@media(pointer:coarse){#move{display:grid}.hint,.desktop-help{display:none}.touch-help{display:block}}@media(max-width:450px){.top{gap:4px}.controls>*{padding:7px}.location{font-size:12px}}
+#room-dialog{width:min(710px,calc(100% - 24px));max-height:86dvh;overflow:auto;background:#20212a;color:#f8f6f2;border:1px solid #6c6470;border-top:3px solid #d88c60;border-radius:10px;padding:20px;box-shadow:0 12px 52px #000b}
+#room-dialog::backdrop{background:#070809bc}.panel-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;gap:12px}.panel-heading h2{margin:0}
+.panel-heading button,.panel-link{background:#2c2d38;border:1px solid #807681;border-radius:5px;padding:8px 11px;text-decoration:none}
+#preference-fields,#selection-results{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));gap:12px;margin:12px 0 18px}
+#preference-fields label{font-weight:620;display:grid;gap:5px}#preference-fields select{width:100%;font:inherit;color:#f8f6f2;background:#323440;border:1px solid #87808a;border-radius:5px;padding:8px}
+#selection-results article{border:1px solid #514f5a;background:#262a36;border-radius:7px;overflow:hidden;padding:0 12px 10px}
+#selection-results canvas{width:100%;height:auto;max-height:130px;object-fit:contain;background:#323747}#selection-results h3{margin:7px 0 3px}#selection-results p{margin:0}.panel-link{display:inline-block}body.selection #room-dialog{border-top-color:#80c8f0}
+.controls a:focus-visible,#preference-fields select:focus-visible{outline:2px solid #fff;outline-offset:3px}</style></head>
+<body><canvas id="view" aria-label="Driedimensionale rondleiding door kamer 3" tabindex="0"></canvas>
+<div id="hud"><div class="top"><div class="location" id="location" aria-live="polite">Kamer 3 · Materiaal, stijl & kleur</div><div class="controls"><button id="restart">Terug naar start</button><button id="room-open" type="button">Geef voorkeuren aan</button><a href="./plattegrond-museum.html">Plattegrond</a></div></div><div id="aim" hidden></div><div class="hint">WASD om te lopen · Muis om rond te kijken · Esc om de muis los te maken</div><div id="move" aria-label="Loopknoppen"><button data-move="KeyW" aria-label="Vooruit">↑</button><button data-move="KeyA" aria-label="Links">←</button><button data-move="KeyS" aria-label="Achteruit">↓</button><button data-move="KeyD" aria-label="Rechts">→</button></div></div>
+<div id="start"><div class="card"><h1>Materiaal, stijl & kleur</h1><p>Bekijk kledingstoffen, sneakers, zolen en kleuren. Geef daarna aan wat je mooi of prettig vindt.</p><p class="desktop-help">Loop met WASD en kijk rond met je muis.</p><p class="touch-help">Loop met de pijltjes en sleep over het beeld om rond te kijken.</p><p id="error" hidden>Deze browser kan het 3D-model niet weergeven. <a href="./plattegrond-museum.html">Open de plattegrond</a>.</p><button class="primary" id="enter">Bekijk kamer 3</button></div></div>
+<dialog id="room-dialog" aria-labelledby="room-heading">
+<div class="panel-heading"><h2 id="room-heading">Jouw voorkeuren</h2><form method="dialog"><button aria-label="Sluiten">×</button></form></div>
+<p>Geef aan wat je mooi of prettig vindt. Je kunt per onderdeel ook geen voorkeur aangeven.</p>
+<form id="preference-form"><div id="preference-fields"></div><button class="primary" type="submit">Bekijk jouw selectie</button></form>
+</dialog>
+<script>
+"use strict";
+const categories=[{"key":"stijl","label":"Stijl","items":[["streetwear","Streetwear"],["sportief","Sportief"],["retro","Retro"],["casual","Casual"]]},{"key":"kleur","label":"Kleur","items":[["donker","Donker"],["neutraal","Neutraal"],["blauw","Blauw"],["kleuraccent","Met kleuraccent"]]},{"key":"kleding","label":"Kledingmateriaal","items":[["katoen","Katoen"],["denim","Denim"],["fleece","Fleece"],["technisch","Technische stof"]]},{"key":"sneaker","label":"Sneakermateriaal","items":[["mesh","Mesh"],["suede","Suède"],["leer","Leer"],["textiel","Textiel"]]},{"key":"pasvorm","label":"Kledingpasvorm","items":[["ruim","Ruim"],["normaal","Normaal"],["aansluitend","Aansluitend"]]},{"key":"profiel","label":"Soort sneaker","items":[["laag","Laag"],["hoog","Hoog"]]},{"key":"zool","label":"Zoolgevoel","items":[["zacht","Zacht"],["stevig","Stevig"],["neutraal","Neutraal"]]}];
+ const parameters=new URLSearchParams(location.search);
+ const preferences=Object.fromEntries(categories.flatMap(category=>{
+  const value=parameters.get(category.key);
+  return category.items.some(([key])=>key===value)?[[category.key,value]]:[];
+ }));
+ const named=(key,value)=>categories.find(category=>category.key===key)?.items.find(item=>item[0]===value)?.[1];
+ function preferenceLink(file,values){
+  const search=new URLSearchParams(values).toString();return './'+file+(search?'?'+search:'');
+ }
+ const palette={
+  donker:['#262c34','#747989','#e3e5e9'],
+  neutraal:['#c7af8c','#eedcc4','#ede6d9'],
+  blauw:['#365b83','#7797b3','#e6edf4'],
+  kleuraccent:['#a34557','#5b6961','#e7d5b9']
+ };
+ const clothingExamples={
+  streetwear:['Hoodie','Cargobroek'],
+  sportief:['Trainingstop','Trainingsbroek'],
+  retro:['Rugbyshirt','Rechte broek'],
+  casual:['T-shirt','Casual broek']
+ };
+ function recommendations(values){
+  const style=values.stijl||'casual';
+  const [top,bottom]=clothingExamples[style];
+  const fit=named('pasvorm',values.pasvorm);
+  const clothes=named('kleding',values.kleding);
+  const shoe=named('sneaker',values.sneaker);
+  const shape=named('profiel',values.profiel);
+  const sole=named('zool',values.zool);
+  const colors=named('kleur',values.kleur);
+  return {
+   palette:palette[values.kleur]||palette.neutraal,
+   items:[
+    {type:'shirt',label:top,details:[clothes,fit,colors].filter(Boolean)},
+    {type:'pants',label:bottom,details:[clothes,fit,colors].filter(Boolean)},
+    {type:'shoe',label:shape?shape+' model':'Sneakers',details:[shoe,sole?sole+' zoolgevoel':'',colors].filter(Boolean)}
+   ]
+  };
+ }
+ function productArt(ctx,type,x,y,unit,colors,style='casual',shape='laag',fit='normaal'){
+  ctx.save();ctx.translate(x,y);ctx.scale(unit,unit);
+  const width=fit==='ruim'?1.09:fit==='aansluitend'?.91:1;
+  ctx.scale(type==='shoe'?1:width,1);
+  const silhouette={
+   shirt:'M -51 -70 L -23 -78 Q 0 -62 23 -78 L 51 -70 L 78 -40 L 55 -14 L 42 -26 L 44 66 L -44 66 L -42 -26 L -55 -14 L -78 -40 Z',
+   pants:'M -43 -76 H 43 L 49 73 L 11 76 L 0 -18 L -10 76 L -49 73 Z',
+   shoe:shape==='hoog'?'M -81 38 Q -80 20 -64 17 L -29 10 L -4 -38 L 40 -40 L 44 -18 L 69 -8 L 74 35 Q 30 55 -73 47 Z':'M -81 38 Q -80 20 -57 17 L -28 10 L -7 -12 L 32 -17 L 45 -5 L 67 -8 L 74 35 Q 30 55 -73 47 Z'
+  }[type];
+  ctx.fillStyle=colors[type==='pants'?1:0];ctx.fill(new Path2D(silhouette));
+  ctx.fillStyle=colors[2];
+  if(type==='shirt'){
+   if(style==='streetwear'){ctx.beginPath();ctx.ellipse(0,-71,24,17,0,0,Math.PI*2);ctx.strokeStyle=colors[2];ctx.lineWidth=4;ctx.stroke();ctx.fillRect(-21,32,42,13);}
+   if(style==='sportief'){ctx.fillRect(-39,-58,7,90);ctx.fillRect(32,-58,7,90);}
+   if(style==='retro')for(const v of [-40,-12,16,44])ctx.fillRect(-42,v,84,8);
+  }
+  if(type==='pants'){
+   if(style==='streetwear'||style==='sportief'){ctx.fillRect(-40,-31,17,27);ctx.fillRect(23,-31,17,27);}
+   ctx.fillRect(-40,-74,80,5);
+  }
+  if(type==='shoe'){
+   ctx.fill(new Path2D('M -81 38 Q -41 47 74 31 L 73 43 Q 28 57 -73 48 Z'));
+   for(let i=0;i<4;i++){ctx.save();ctx.translate(-16+i*10,8-i*2);ctx.rotate(-.43);ctx.fillRect(-6,-2,16,3);ctx.restore();}
+  }
+  ctx.restore();
+ }
+
+const view=document.querySelector('#view');
+const gl=view.getContext('webgl',{antialias:true});
+if(!gl){document.querySelector('#error').hidden=false;document.querySelector('#enter').hidden=true;}
+else { try{buildWalkthrough();}catch(error){console.error(error);document.querySelector("#error").hidden=false;document.querySelector("#enter").hidden=true;} }
+function buildWalkthrough(){
+ const program=gl.createProgram();
+ function compile(type,source){
+  const shader=gl.createShader(type);
+  gl.shaderSource(shader,source);gl.compileShader(shader);
+  if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(shader));
+  gl.attachShader(program,shader);
+ }
+ compile(gl.VERTEX_SHADER,`attribute vec3 p,n;attribute vec4 color;attribute vec2 uv;attribute vec3 surface;
+ uniform mediump vec3 eye;uniform vec3 right,up,forward;uniform vec2 lens;
+ varying vec3 world,normal,material;varying vec4 tint;varying vec2 tex;
+ void main(){
+  vec3 d=p-eye;float z=dot(d,forward);
+  gl_Position=vec4(dot(d,right)*lens.x,dot(d,up)*lens.y,1.003*z-.10015,z);
+  world=p;normal=n;tint=color;tex=uv;material=surface;
+ }`);
+ compile(gl.FRAGMENT_SHADER,`precision mediump float;
+ uniform vec3 eye;uniform sampler2D decal;uniform float useDecal;
+ varying vec3 world,normal,material;varying vec4 tint;varying vec2 tex;
+ float hash(vec2 p){return fract(sin(dot(mod(p,113.),vec2(12.9898,78.233)))*4375.18);}
+ vec3 lamp(vec3 position,vec3 tone,vec3 n,float power){
+  vec3 d=position-world;float r=dot(d,d);
+  float diffuse=max(dot(n,normalize(d)),0.);
+  return tone*power*(.16+.84*diffuse)/(1.+r*.66);
+ }
+ void main(){
+  vec4 base=tint;if(useDecal>.5){base*=texture2D(decal,tex);if(base.a<.05)discard;}
+  vec3 n=normalize(normal);
+  vec2 grain=abs(n.y)>.48?world.xz:(abs(n.z)>.48?world.xy:world.zy);
+  float gr=hash(floor(grain*108.));float coarse=hash(floor(grain*9.));
+  float detail=1.+(gr-.5)*material.x*.22+(coarse-.5)*material.x*.13;
+  if(material.y>.5){
+   vec2 grid=fract(world.xz*1.67);
+   float seam=smoothstep(.002,.014,min(min(grid.x,1.-grid.x),min(grid.y,1.-grid.y)));
+   detail*=mix(.68,1.,seam);
+  }
+  vec3 light=vec3(.48,.46,.49);
+  light+=lamp(vec3(2.4,2.63,1.3),vec3(1.,.84,.68),n,1.29);
+  light+=lamp(vec3(2.9,2.61,3.45),vec3(1.,.83,.68),n,1.31);
+  vec3 facing=normalize(eye-world);
+  float edge=pow(1.-abs(dot(n,facing)),3.);
+  vec3 painted=base.rgb*detail*light;
+  painted=mix(painted,base.rgb,clamp(material.z,0.,1.));
+  if(base.a<.7&&useDecal<.5)painted+=vec3(.20,.29,.34)*edge;
+  gl_FragColor=vec4(painted,base.a);
+ }`);
+ gl.linkProgram(program);
+ if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
+ gl.useProgram(program);
+ const uniforms=Object.fromEntries(['eye','right','up','forward','lens','decal','useDecal'].map(name=>[name,gl.getUniformLocation(program,name)]));
+ const layout=[['p',3,0],['n',3,12],['color',4,24],['uv',2,40],['surface',3,48]].map(([name,size,offset])=>[gl.getAttribLocation(program,name),size,offset]);
+ const opaque=[],glass=[],decals=[],solids=[];
+ const textures=[];
+ const color=(hex,alpha=1)=>hex.match(/[0-9a-f]{2}/gi).map(v=>parseInt(v,16)/255).concat(alpha);
+ const paint=(hex,grain=.4,tile=0,emit=0,alpha=1)=>({rgb:color(hex,alpha),grain,tile,emit});
+ function vert(dest,p,n,m,uv=[0,0]){dest.push(...p,...n,...m.rgb,...uv,m.grain,m.tile,m.emit);}
+ const squareUV=[[0,0],[1,0],[1,1],[0,1]];
+ function quad(dest,ps,n,m){
+  for(const i of [0,1,2,0,2,3])vert(dest,ps[i],n,m,squareUV[i]);
+ }
+ const points=[[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]];
+ const faces=[[[1,0,0],[1,2,6,5]],[[-1,0,0],[4,7,3,0]],[[0,1,0],[3,7,6,2]],[[0,-1,0],[4,0,1,5]],[[0,0,1],[5,6,7,4]],[[0,0,-1],[0,3,2,1]]];
+ function box(x,y,z,w,h,d,m,rot=0,solid=false){
+  const dest=m.rgb[3]<1?[]:opaque;
+  const c=Math.cos(rot),s=Math.sin(rot);
+  const corners=points.map(([a,b,e])=>[x+a*w*c/2+e*d*s/2,y+b*h/2,z-a*w*s/2+e*d*c/2]);
+  for(const [[a,b,e],ids] of faces)quad(dest,ids.map(i=>corners[i]),[a*c+e*s,b,-a*s+e*c],m);
+  if(dest!==opaque)glass.push({center:[x,y,z],data:dest});
+  if(solid)solids.push([x-w/2,x+w/2,z-d/2,z+d/2]);
+ }
+ function ellipsoid(x,y,z,w,h,d,m,tilt=0,rotation=0){
+  const c=Math.cos(tilt),s=Math.sin(tilt),a=Math.cos(rotation),b=Math.sin(rotation);
+  function rotate(i,j,k){const v=i*c-j*s;return [a*v+b*k,i*s+j*c,-b*v+a*k];}
+  function point(lat,lon){
+   const u=Math.cos(lat)*Math.cos(lon),v=Math.sin(lat),t=Math.cos(lat)*Math.sin(lon);
+   const vtx=rotate(w*u/2,h*v/2,d*t/2),n=rotate(u/w,v/h,t/d),norm=Math.hypot(...n);
+   return [[x+vtx[0],y+vtx[1],z+vtx[2]],n.map(value=>value/norm)];
+  }
+  for(let i=0;i<8;i++)for(let j=0;j<12;j++){
+   const lat0=(i/8-.5)*Math.PI,lat1=((i+1)/8-.5)*Math.PI;
+   const lon0=j/6*Math.PI,lon1=(j+1)/6*Math.PI;
+   for(const [lat,lon] of [[lat0,lon0],[lat1,lon0],[lat1,lon1],[lat0,lon0],[lat1,lon1],[lat0,lon1]]){
+    const [p,n]=point(lat,lon);vert(opaque,p,n,m);
+   }
+  }
+ }
+ function sign(x,y,z,w,h,draw,rotation=0){
+  const surface=document.createElement('canvas');surface.width=1024;surface.height=512;
+  draw(surface.getContext('2d'),1024,512);
+  const texture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,texture);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,surface);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+  gl.generateMipmap(gl.TEXTURE_2D);
+  textures.push(texture);
+  const mesh=[];
+  const c=Math.cos(rotation),s=Math.sin(rotation);
+  const corners=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>[x+u*w*c/2,y+v*h/2,z-u*w*s/2]);
+  quad(mesh,corners,[s,0,c],paint('ffffff',0,0,.72));
+  decals.push({texture,data:mesh});
+ }
+ function exhibit(){}
+  function caption(ctx,w,h,title,small){
+  ctx.fillStyle='#24242b';ctx.fillRect(0,0,w,h);
+  ctx.fillStyle='#e69366';ctx.fillRect(38,60,12,390);
+  ctx.fillStyle='#fff0e4';ctx.font='bold 114px system-ui';ctx.fillText(title,82,239,896);
+  ctx.fillStyle='#edc5a5';ctx.font='58px system-ui';ctx.fillText(small,87,372,883);
+ }
+
+  function buildRoomThree(){
+  const shell=paint('2d292a',.58),dark=paint('1e1c20',.6),timber=paint('796251',.78);
+  const gold=paint('edbd86',0,0,.93),steel=paint('4d4546',.47);
+  box(2.6,-.075,2.50,5.2,.15,5,paint('3b3636',.84,1));
+  box(2.6,2.91,2.50,5.2,.14,5,dark);
+  for(const z of [1.12,3.54]){
+   box(2.55,2.76,z,4.0,.049,.075,steel);
+   box(2.55,2.724,z,3.82,.017,.041,gold);
+  }
+  sign(2.6,2.52,.083,4.55,.47,(ctx,w,h)=>caption(ctx,w,h,'03  MATERIAAL, STIJL & KLEUR','LIKE WAT JE MOOI OF PRETTIG VINDT'));
+  function shelf(x,z,w,d){
+   box(x,.49,z,w,.98,d,dark,0,true);
+   box(x,.994,z,w+.023,.04,d+.022,timber);
+   box(x,.864,z+d/2,w-.05,.012,.017,gold);
+  }
+  function card(label,group,x,z,rotation=0){
+   sign(x,.822,z,.39,.148,(ctx,w,h)=>caption(ctx,w,h,label,group),rotation);
+  }
+  shelf(1.38,.46,2.51,.64);
+  shelf(3.92,.46,2.15,.64);
+  shelf(.40,1.9,.63,2.10);
+  shelf(.40,3.92,.63,1.72);
+  shelf(4.79,1.18,.63,1.83);
+  shelf(4.79,2.75,.63,1.22);
+  const names={
+   kleding:[['katoen','Katoen','d3bea3'],['denim','Denim','4c6284'],['fleece','Fleece','a26b63'],['technisch','Technische stof','656b77']],
+   stijl:[['streetwear','Streetwear','6f795b'],['sportief','Sportief','ae5261'],['retro','Retro','927299'],['casual','Casual','c2a883']],
+   sneaker:[['mesh','Mesh','91acb3'],['suede','Suède','c0a184'],['leer','Leer','ded4c5'],['textiel','Textiel','916878']],
+   kleur:[['donker','Donker','363742'],['neutraal','Neutraal','d3be9c'],['blauw','Blauw','537eaf'],['kleuraccent','Kleuraccent','ac3f54']],
+   pasvorm:[['ruim','Ruim','9e7574'],['normaal','Normaal','ada59e'],['aansluitend','Aansluitend','687b8f']],
+   profiel:[['laag','Laag','777a97'],['hoog','Hoog','9e8d70']],
+   zool:[['zacht','Zacht','b5a79a'],['stevig','Stevig','584d48'],['neutraal','Neutraal','b58365']]
+  };
+  function register(group,[value,label,hex],x,z,y=1.04){
+   exhibit('kamer3-'+group+'-'+value,label,3,x,y,z,{[group]:value},3);
+   return paint(hex,.75);
+  }
+  names.kleding.forEach((spec,i)=>{
+   const x=.53+i*.57,z=.48,tone=register('kleding',spec,x,z);
+   for(let j=0;j<3;j++)box(x,1.037+j*.022,z-j*.011,.41-j*.032,.026,.41-j*.018,tone);
+   card(spec[1],'Kledingstof',x,.79);
+  });
+  names.stijl.forEach((spec,i)=>{
+   const x=3.16+i*.51,z=.46,tone=register('stijl',spec,x,z,1.11);
+   box(x,1.07,z,.35,.095,.35,tone);
+   box(x,1.122,z+.025,.20,.012,.042,gold);
+   card(spec[1],'Stijl',x,.79);
+  });
+  names.sneaker.forEach((spec,i)=>{
+   const x=.40,z=1.13+i*.50,tone=register('sneaker',spec,x,z,1.12);
+   ellipsoid(x,1.04,z,.25,.071,.32,paint('e2d9cf',.47));
+   ellipsoid(x,1.108,z,.203,.127,.292,tone);
+   ellipsoid(x,1.156,z-.04,.119,.046,.128,dark);
+   card(spec[1],'Sneakermateriaal',.735,z,Math.PI/2);
+  });
+  names.kleur.forEach((spec,i)=>{
+   const x=.4,z=3.27+i*.42,tone=register('kleur',spec,x,z);
+   box(x,1.035,z,.39,.045,.30,tone);
+   box(x,1.061,z,.32,.01,.23,tone);
+   card(spec[1],'Kleur',.735,z,Math.PI/2);
+  });
+  [...names.pasvorm,...names.profiel].forEach((spec,i)=>{
+   const group=i<3?'pasvorm':'profiel',x=4.79,z=.49+i*.35,tone=register(group,spec,x,z,1.09);
+   if(i<3)box(x,1.066,z,.39-i*.045,.095,.27,tone);
+   else{
+    ellipsoid(x,1.043,z,.30,.05,.22,paint('d9d3c7',.47));
+    ellipsoid(x,1.10+(i===4?.063:0),z,.27,i===4?.218:.100,.18,tone);
+   }
+   card(spec[1],i<3?'Kledingpasvorm':'Sneakermodel',4.447,z,-Math.PI/2);
+  });
+  names.zool.forEach((spec,i)=>{
+   const x=4.79,z=2.37+i*.38,tone=register('zool',spec,x,z);
+   ellipsoid(x,1.032,z,.39,.046,.16,tone);
+   for(let j=0;j<4;j++)box(x-.126+j*.085,1.057,z,.021,.013,.105,tone);
+   card(spec[1],'Zoolgevoel',4.447,z,-Math.PI/2);
+  });
+  sign(2.20,2.25,4.902,1.39,.26,(ctx,w,h)=>caption(ctx,w,h,'02  BODYSCAN','TERUG'),Math.PI);
+  sign(5.117,2.25,4.17,1.25,.25,(ctx,w,h)=>caption(ctx,w,h,'04  JOUW SELECTIE','VOLG DE RODE LIJN'),-Math.PI/2);
+ }
+
+ const entrance=2.24,spawnZ=4.46;
+ buildRoomThree();
+ const outer=paint('302b30',.56);
+ box(0,1.42,2.5,.15,2.84,5,outer,0,true);box(2.6,1.42,0,5.2,2.84,.15,outer,0,true);
+ box(4.0,1.42,5,2.38,2.84,.15,outer,0,true);box(.83,1.42,5,1.65,2.84,.15,outer,0,true);
+ box(5.2,1.42,1.775,.15,2.84,3.55,outer,0,true);box(5.2,1.42,4.875,.15,2.84,.25,outer,0,true);
+ function inRoom(nextX,nextZ){return nextX>.24&&nextX<4.96&&nextZ>.22&&nextZ<4.74;}
+ function upload(data){
+  const buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);
+  return [buffer,data.length/15];
+ }
+ const structure=upload(opaque);
+ for(const object of [...decals,...glass])object.mesh=upload(object.data);
+ function draw([buffer,count]){
+  gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+  for(const [location,size,offset] of layout){
+   gl.enableVertexAttribArray(location);gl.vertexAttribPointer(location,size,gl.FLOAT,false,60,offset);
+  }
+  gl.drawArrays(gl.TRIANGLES,0,count);
+ }
+ const start=document.querySelector('#start'), aim=document.querySelector('#aim');
+ const keys=new Set(), movementKeys=new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight']);
+ let active=false,x=entrance,z=spawnZ,yaw=.13,pitch=0,needRender=true,drag=null;
+ function reset(){x=entrance;z=spawnZ;yaw=.13;pitch=0;keys.clear();needRender=true;}
+ const radius=.20;
+ function reachable(nextX,nextZ){
+  if(!inRoom(nextX,nextZ))return false;
+  for(const [x0,x1,z0,z1] of solids){
+   const dx=nextX-Math.max(x0,Math.min(x1,nextX)),dz=nextZ-Math.max(z0,Math.min(z1,nextZ));
+   if(dx*dx+dz*dz<radius*radius)return false;
+  }
+  return true;
+ }
+ function motion(dt){
+  const longitudinal=Number(keys.has('KeyW')||keys.has('ArrowUp'))-Number(keys.has('KeyS')||keys.has('ArrowDown'));
+  const sideways=Number(keys.has('KeyD')||keys.has('ArrowRight'))-Number(keys.has('KeyA')||keys.has('ArrowLeft'));
+  if(!active||panel.open||(!longitudinal&&!sideways))return;
+  const speed=2.15*dt/Math.hypot(longitudinal,sideways);
+  const dx=(longitudinal*Math.sin(yaw)+sideways*Math.cos(yaw))*speed;
+  const dz=(-longitudinal*Math.cos(yaw)+sideways*Math.sin(yaw))*speed;
+  if(reachable(x+dx,z))x+=dx;
+  if(reachable(x,z+dz))z+=dz;
+  needRender=true;
+ }
+ function render(){
+  const density=Math.min(1.7,devicePixelRatio||1);
+  const width=Math.max(1,Math.round(view.clientWidth*density)),height=Math.max(1,Math.round(view.clientHeight*density));
+  if(view.width!==width||view.height!==height){view.width=width;view.height=height;}
+  gl.viewport(0,0,view.width,view.height);
+  gl.clearColor(.07,.08,.10,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  const a=Math.sin(yaw),b=Math.cos(yaw),s=Math.sin(pitch),c=Math.cos(pitch);
+  const aspect=view.width/view.height, focal=1/Math.tan(Math.PI/5.5);
+  gl.uniform3f(uniforms.eye,x,1.63,z);gl.uniform3f(uniforms.right,b,0,a);
+  gl.uniform3f(uniforms.up,-a*s,c,b*s);gl.uniform3f(uniforms.forward,a*c,s,-b*c);
+  gl.uniform2f(uniforms.lens,Math.min(focal/aspect,2.1),focal);
+  gl.enable(gl.DEPTH_TEST);gl.disable(gl.BLEND);
+  gl.uniform1f(uniforms.useDecal,0);draw(structure);
+  gl.uniform1f(uniforms.useDecal,1);gl.uniform1i(uniforms.decal,0);
+  gl.activeTexture(gl.TEXTURE0);
+  for(const {texture,mesh} of decals){gl.bindTexture(gl.TEXTURE_2D,texture);draw(mesh);}
+  gl.uniform1f(uniforms.useDecal,0);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+  gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);gl.frontFace(gl.CCW);
+  const distance=({center:[a,b,c]})=>(a-x)**2+(b-1.63)**2+(c-z)**2;
+  gl.depthMask(false);for(const {mesh} of glass.sort((a,b)=>distance(b)-distance(a)))draw(mesh);gl.depthMask(true);
+  gl.disable(gl.CULL_FACE);
+  view.dataset.ready='true';
+ }
+ function look(dx,dy){
+  yaw+=dx*.0026;pitch=Math.max(-1.26,Math.min(1.26,pitch-dy*.0026));needRender=true;
+ }
+ function lockMouse(){
+  if(!matchMedia('(pointer:coarse)').matches){
+   try{view.requestPointerLock?.()?.catch(()=>{});}catch{}
+  }
+ }
+ const panel=document.querySelector('#room-dialog');
+ const panelButton=document.querySelector('#room-open');
+ function openPanel(){
+  if(!active||panel.open)return;
+  keys.clear();if(document.pointerLockElement===view)document.exitPointerLock();
+  panel.showModal();
+ }
+ panelButton.addEventListener('click',openPanel);
+ document.addEventListener('keydown',event=>{
+  if(event.code==='KeyE'&&!event.repeat&&active&&!panel.open){
+   event.preventDefault();openPanel();
+  }
+ });
+ panel.addEventListener('close',()=>{keys.clear();if(active)view.focus();});
+ const form=document.querySelector('#preference-form');
+ const options=document.querySelector('#preference-fields');
+ for(const {key,label,items} of categories){
+  const field=document.createElement('label');
+  const control=document.createElement('select');control.name=key;
+  for(const [value,name] of [['','Geen voorkeur'],...items]){
+   const option=document.createElement('option');
+   option.value=value;option.textContent=name;control.append(option);
+  }
+  control.value=preferences[key]||'';field.append(label,control);options.append(field);
+ }
+ form.addEventListener('submit',event=>{
+  event.preventDefault();
+  const values=Object.fromEntries([...new FormData(form)].filter(([,value])=>value));
+  window.location.href=preferenceLink('kamer-4-jouw-selectie.html',values);
+ });
+ document.querySelector('#enter').addEventListener('click',()=>{
+  active=true;start.hidden=true;aim.hidden=false;view.focus();lockMouse();
+ });
+ document.querySelector('#restart').addEventListener('click',()=>{reset();view.focus();});
+ document.addEventListener('keydown',event=>{
+  if(active&&!panel.open&&movementKeys.has(event.code)){event.preventDefault();keys.add(event.code);}
+ });
+ document.addEventListener('keyup',event=>keys.delete(event.code));
+ window.addEventListener('blur',()=>keys.clear());
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)keys.clear();});
+ document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElement!==view)keys.clear();});
+ document.addEventListener('mousemove',event=>{if(document.pointerLockElement===view)look(event.movementX,event.movementY);});
+ view.addEventListener('pointerdown',event=>{
+  if(!active||document.pointerLockElement===view)return;
+  drag={id:event.pointerId,x:event.clientX,y:event.clientY,moved:false};view.setPointerCapture(event.pointerId);
+ });
+ view.addEventListener('pointermove',event=>{
+  if(drag?.id!==event.pointerId)return;
+  const dx=event.clientX-drag.x,dy=event.clientY-drag.y;look(dx,dy);
+  drag={id:event.pointerId,x:event.clientX,y:event.clientY,moved:drag.moved||Math.abs(dx)+Math.abs(dy)>0};
+ });
+ view.addEventListener('pointerup',event=>{
+  if(drag?.id!==event.pointerId)return;
+  if(!drag.moved&&event.pointerType==='mouse')lockMouse();
+  drag=null;
+ });
+ view.addEventListener('pointercancel',()=>{drag=null;});
+ for(const button of document.querySelectorAll('[data-move]')){
+  button.addEventListener('pointerdown',event=>{
+   event.preventDefault();button.setPointerCapture(event.pointerId);keys.add(button.dataset.move);
+  });
+  for(const type of ['pointerup','pointercancel','lostpointercapture'])button.addEventListener(type,()=>keys.delete(button.dataset.move));
+ }
+ new ResizeObserver(()=>{needRender=true;}).observe(view);
+ let last=performance.now();
+ function frame(now){
+  motion(Math.min(.05,(now-last)/1000));last=now;
+  if(needRender){render();needRender=false;}
+  requestAnimationFrame(frame);
+ }
+ render();
+ requestAnimationFrame(frame);
+}
+</script></body></html>

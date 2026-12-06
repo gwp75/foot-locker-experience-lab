@@ -1,0 +1,1094 @@
+<!doctype html>
+<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Foot Locker | Experience Lab</title>
+<style>
+*{box-sizing:border-box}html,body{height:100%;margin:0;overflow:hidden}body{background:#121519;color:#f8f6f2;font:15px system-ui}canvas{display:block;width:100%;height:100%;touch-action:none}button,a{font:inherit;color:inherit}button{cursor:pointer}button:focus-visible,a:focus-visible{outline:2px solid #fff;outline-offset:3px}
+#hud{position:absolute;inset:0;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;padding:clamp(12px,3vw,34px)}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.location{background:#15171ce8;border:1px solid #f8f6f237;padding:9px 13px;border-radius:4px;font-weight:650}.controls{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;pointer-events:auto}.controls>*{background:#15171ceb;border:1px solid #f8f6f250;text-decoration:none;padding:8px 11px;border-radius:4px}
+#aim{position:absolute;top:50%;left:50%;width:5px;height:5px;transform:translate(-50%,-50%);border-radius:100%;background:#fff;box-shadow:0 0 4px #000b}
+#start{position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(90deg,#0e1114c2,#0e111444);padding:20px}#start[hidden],#aim[hidden]{display:none}
+.card{background:#14171cef;border:1px solid #ddd6c866;border-top:3px solid #e14448;padding:24px clamp(20px,4vw,36px);width:min(440px,100%);box-shadow:0 14px 40px #0008}
+h1{font-size:clamp(27px,5vw,43px);line-height:1.04;margin:0 0 10px}p{line-height:1.5;margin:0 0 16px;color:#ddd9d2}.primary{background:#ed444c;color:#180a0a;border:0;border-radius:4px;padding:12px 19px;font-weight:750}.hint{align-self:center;background:#15171cdb;padding:8px 12px;border-radius:4px;text-align:center;color:#ebe6e0;font-size:.81rem}
+#move{display:none;pointer-events:auto;align-self:flex-start;grid-template-columns:repeat(3,44px);gap:5px}#move button{height:44px;background:#171b23df;border:1px solid #eee6;border-radius:6px;touch-action:none}#move button:first-child{grid-column:2}#move button:nth-child(2){grid-column:1}
+.touch-help{display:none}@media(pointer:coarse){#move{display:grid}.hint,.desktop-help{display:none}.touch-help{display:block}}@media(max-width:450px){.top{gap:4px}.controls>*{padding:7px}.location{font-size:12px}}
+#museum-guide{width:min(780px,calc(100% - 24px));max-height:86dvh;background:#17191d;color:#faf4ea;border:1px solid #736459;border-top:3px solid #df4d4c;border-radius:10px;padding:20px;box-shadow:0 12px 52px #000b}
+#museum-guide::backdrop{background:#070809bc}#museum-guide h2{margin:0;font-size:clamp(20px,4vw,27px)}.museum-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+#museum-guide button{background:#22262c;border:1px solid #6f6a63;border-radius:4px;padding:7px 13px}.museum-tabs{display:flex;gap:8px;margin-bottom:14px}.museum-tabs button[aria-pressed=true]{background:#f0d7b4;color:#221c15;border-color:#f0d7b4}
+#museum-catalog{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(245px,100%),1fr));gap:10px}#museum-catalog article{background:#202327;border:1px solid #45413d;border-radius:5px;padding:13px}
+#museum-catalog h3{margin:0 0 5px;font-size:1.04rem}#museum-catalog p{margin:3px 0 7px;font-size:.88rem}#museum-catalog .museum-meta{color:#e8bc83;font-size:.78rem;font-weight:650}#museum-catalog a{color:#f2d5a9;font-size:.82rem}#like-target{position:absolute;left:50%;top:calc(50% + 24px);transform:translateX(-50%);pointer-events:auto;background:#201c25;border:1px solid #d79993;border-radius:6px;padding:8px 13px;color:#fff4ef;font-weight:650;max-width:min(390px,85vw);text-align:center}
+#like-target[aria-pressed=true]{color:#ffb6b0;background:#39252e}
+dialog{width:min(670px,calc(100% - 24px));max-height:86dvh;background:#22212a;color:#fff6ec;border:1px solid #998188;border-top:3px solid #ea7667;border-radius:9px;padding:17px}
+dialog::backdrop{background:#121219c7}.full-dialog-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;gap:12px}.full-dialog-header h2{margin:0}
+dialog button{background:#353440;border:1px solid #98818a;border-radius:6px;padding:5px 10px;cursor:pointer}
+#like-items{list-style:none;padding:0;margin:0}#like-items li,dialog dl div{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid #514954;padding:7px 0}
+dialog dd{margin:0;font-weight:650}#unified-results{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:10px}
+#unified-results article{border:1px solid #514954;background:#2d2c37;border-radius:6px;padding:8px}#unified-results article canvas{width:100%;height:auto;max-height:130px;object-fit:contain;background:#3a3945}
+#unified-results h3{margin:7px 0 4px}#unified-results p{margin:0}
+.hint{position:absolute;bottom:15px;left:50%;transform:translateX(-50%);min-width:min(460px,80vw)}#move{position:absolute;bottom:13px;left:13px}
+#selection-preferences{display:flex;flex-wrap:wrap;gap:6px;list-style:none;padding:0;margin:0 0 15px}#selection-preferences li{border:1px solid #6d6271;border-radius:4px;padding:4px 8px}#unified-results .choice-reason{font-size:.77rem;color:#c5b7c8;margin-top:8px}#return-toast{position:absolute;bottom:54px;left:50%;transform:translateX(-50%);background:#222e3c;color:#ecf6ff;border:1px solid #8cc4df;border-radius:5px;padding:8px 13px;text-align:center}</style></head>
+<body><canvas id="view" aria-label="Driedimensionale rondleiding door het Experience Lab" tabindex="0"></canvas>
+<div id="hud"><div class="top"><div class="location" id="location" aria-live="polite">Winkelstraat · Entree</div><div class="controls"><button id="restart">Terug naar entree</button><button type="button" id="likes-button">♥ Mijn likes (0)</button><button type="button" id="selection-button" hidden>Jouw selectie</button><button id="museum-open" type="button" hidden>Collectie &amp; tijdlijn</button><a href="./plattegrond-museum.html">Plattegrond</a></div></div><div id="aim" hidden></div><div id="return-toast" role="status" hidden>Terug bij de entree · je likes zijn bewaard</div><button id="like-target" type="button" aria-live="polite" hidden></button><div class="hint">WASD lopen · Muis rondkijken · E liken of ongedaan maken · Esc muis los</div><div id="move" aria-label="Loopknoppen"><button data-move="KeyW" aria-label="Vooruit">↑</button><button data-move="KeyA" aria-label="Links">←</button><button data-move="KeyS" aria-label="Achteruit">↓</button><button data-move="KeyD" aria-label="Rechts">→</button></div></div>
+<div id="start"><div class="card"><h1>Experience Lab</h1><p>Volg de rode route naar kamer 4. Richt op items die je aanspreken en druk op E. Je likes bepalen je selectie aan het einde.</p><p class="touch-help">Loop met de pijltjes, sleep om rond te kijken en tik op een item zodra de like-knop verschijnt.</p><p id="error" hidden>Deze browser kan het 3D-model niet weergeven. <a href="./">Open de plattegrond</a>.</p><button class="primary" id="enter">Begin de rondleiding</button></div></div>
+<dialog id="museum-guide" aria-labelledby="museum-heading">
+<div class="museum-top"><h2 id="museum-heading">Kamer 1 · Foot Locker</h2><form method="dialog"><button aria-label="Sluiten">×</button></form></div>
+<div class="museum-tabs"><button type="button" data-museum-tab="sneakers">Sneakers</button><button type="button" data-museum-tab="timeline">Tijdlijn</button></div>
+<div id="museum-catalog"></div></dialog>
+<dialog id="likes-panel" aria-labelledby="likes-heading">
+<div class="full-dialog-header"><h2 id="likes-heading">Mijn likes</h2><form method="dialog"><button aria-label="Sluiten">×</button></form></div>
+<ul id="like-items"></ul></dialog>
+<dialog id="scan-panel" aria-labelledby="scan-heading"><div class="full-dialog-header"><h2 id="scan-heading">Bodyscan</h2><form method="dialog"><button aria-label="Sluiten">×</button></form></div>
+<p>Voorbeeldmaten</p><dl><div><dt>Lengte</dt><dd>176 cm</dd></div><div><dt>Borstomvang</dt><dd>96 cm</dd></div><div><dt>Taille</dt><dd>80 cm</dd></div><div><dt>Voetlengte links</dt><dd>26,2 cm</dd></div><div><dt>Voetlengte rechts</dt><dd>26,4 cm</dd></div></dl></dialog>
+<dialog id="selection-panel" aria-labelledby="selection-heading"><div class="full-dialog-header"><h2 id="selection-heading">Jouw selectie</h2><form method="dialog"><button aria-label="Sluiten">×</button></form></div>
+<p id="result-summary"></p><ul id="selection-preferences" aria-label="Gebruikte voorkeuren"></ul><div id="unified-results"></div></dialog>
+<script>
+"use strict";
+const museumHistory={"timeline":[["1974","De eerste winkel","Foot Locker opent in de Puente Hills Mall in City of Industry, Californië.","https://www.annualreports.com/HostedData/AnnualReportArchive/f/NYSE_FL_2004.pdf#page=4"],["1998","Tuned Air bij Foot Locker","De Nike Air Max Plus debuteert bij Foot Locker. De TN groeit uit tot een vaste waarde in de sneakercultuur.","https://www.highsnobiety.com/p/nike-air-max-plus-hyper-blue-sunset-purple-release-date-price/"],["2001","Foot Locker, Inc.","Het moederbedrijf Venator Group neemt op 1 november de naam Foot Locker, Inc. aan.","https://www.sec.gov/Archives/edgar/data/850209/000095012302004331/y59968e10-k.txt"],["2024","50 jaar Foot Locker","Foot Locker viert het jubileum met een gelimiteerde collectie met Nike, adidas, New Balance, PUMA en Converse.","https://investors.footlocker-inc.com/news-releases/news-release-details/foot-locker-celebrates-50-years-sneaker-leadership-exclusive/"]],"shoes":[{"id":"tn","title":"Nike Air Max Plus (Tuned 1)","label":"Air Max Plus · TN","color":"Hyper Blue","year":"1998","short":"Debuut bij Foot Locker","detail":"De Air Max Plus van Sean McDowell debuteerde bij Foot Locker. Hyper Blue was een van de oorspronkelijke kleurstellingen.","source":"https://www.highsnobiety.com/p/nike-air-max-plus-hyper-blue-sunset-purple-release-date-price/","x":4.92,"z":5.54},{"id":"tiffany","title":"Nike SB Dunk Low ‘Tiffany’","label":"SB Dunk Low","color":"Tiffany","year":"2005","short":"Diamond Supply Co.","detail":"Het origineel uit 2005 combineerde turquoise panelen, zwart krokodillenreliëf en een zilveren Swoosh. De vermeende Foot Locker-restock is niet bevestigd in de documentatie van Nike SB.","source":"https://www.nike.com/launch/t/behind-design-sb-dunk-low-diamond","x":5.74,"z":5.54},{"id":"galaxy","title":"Nike Air Foamposite One ‘Galaxy’","label":"Foamposite One","color":"Galaxy","year":"2012","short":"NBA All-Star Weekend","detail":"De Galaxy-print en lichtgevende zool maakten de release herkenbaar. Foot Locker annuleerde de uitgifte bij meerdere House of Hoops-filialen vanwege veiligheidszorgen, waaronder in de Florida Mall in Orlando.","source":"https://abcnews.com/US/nike-foamposite-galaxy-shoe-70000-bid-riot-florida/story?id=15784216","x":6.56,"z":5.54},{"id":"gamma","title":"Air Jordan 11 ‘Gamma Blue’","label":"Air Jordan 11","color":"Gamma Blue","year":"2013","short":"Decemberrelease","detail":"De Gamma Blue verscheen in december 2013 en keerde in december 2025 terug. De Jordan 11 is een terugkerend model in het feestdagenseizoen.","source":"https://sneakernews.com/2025/06/24/air-jordan-11-gamma-blue-2025/","x":7.38,"z":5.54},{"id":"yeezy","title":"Nike Air Yeezy 2 ‘Red October’","label":"Air Yeezy 2","color":"Red October","year":"2014","short":"Verrassingsrelease via Nike.com","detail":"Nike lanceerde de volledig rode sneaker onverwacht via Nike.com op 9 februari 2014. De eerder aangekondigde Foot Locker-release ging niet door.","source":"https://sneakernews.com/2024/02/09/red-october-yeezy-2-10th-anniversary/","x":7.61,"z":6.48},{"id":"tn25","title":"Nike Air Max Plus ‘TN 25th Anniversary’","label":"Air Max Plus · TN 25","color":"25th Anniversary","year":"2023","short":"Vier kleuren, gekozen door fans","detail":"Foot Locker-fans stemden op vier TN-kleurstellingen. In het jubileummodel komen Sanguine, Palm, Hyper Blue en Fireberry samen. De uitgave was verkrijgbaar via Foot Locker en Nike.","source":"https://www.footlocker.nl/nl/inspiration/striper-hub/reviews/nike-tn-25th-anniversary.html","x":7.61,"z":7.32},{"id":"fl50","title":"Foot Locker 50th Anniversary Collection","label":"Foot Locker 50 jaar","color":"Jubileumcollectie","year":"2024","short":"Air Force 1 · Superstar · 550","detail":"Een jubileumcollectie met meerdere merken. Hier staan drie modellen uit de collectie naast elkaar: Nike Air Force 1, adidas Superstar en New Balance 550.","source":"https://investors.footlocker-inc.com/news-releases/news-release-details/foot-locker-celebrates-50-years-sneaker-leadership-exclusive/","x":7.61,"z":8.3}]};
+const categories=[{"key":"stijl","label":"Stijl","items":[["streetwear","Streetwear"],["sportief","Sportief"],["retro","Retro"],["casual","Casual"]]},{"key":"kleur","label":"Kleur","items":[["donker","Donker"],["neutraal","Neutraal"],["blauw","Blauw"],["kleuraccent","Met kleuraccent"]]},{"key":"kleding","label":"Kledingmateriaal","items":[["katoen","Katoen"],["denim","Denim"],["fleece","Fleece"],["technisch","Technische stof"]]},{"key":"sneaker","label":"Sneakermateriaal","items":[["mesh","Mesh"],["suede","Suède"],["leer","Leer"],["textiel","Textiel"]]},{"key":"pasvorm","label":"Kledingpasvorm","items":[["ruim","Ruim"],["normaal","Normaal"],["aansluitend","Aansluitend"]]},{"key":"profiel","label":"Soort sneaker","items":[["laag","Laag"],["hoog","Hoog"]]},{"key":"zool","label":"Zoolgevoel","items":[["zacht","Zacht"],["stevig","Stevig"],["neutraal","Neutraal"]]}];
+ const named=(key,value)=>categories.find(category=>category.key===key)?.items.find(item=>item[0]===value)?.[1];
+ function preferenceLink(file,values){
+  const search=new URLSearchParams(values).toString();return './'+file+(search?'?'+search:'');
+ }
+ const palette={
+  donker:['#262c34','#747989','#e3e5e9'],
+  neutraal:['#c7af8c','#eedcc4','#ede6d9'],
+  blauw:['#365b83','#7797b3','#e6edf4'],
+  kleuraccent:['#a34557','#5b6961','#e7d5b9']
+ };
+ const clothingExamples={
+  streetwear:['Hoodie','Cargobroek'],
+  sportief:['Trainingstop','Trainingsbroek'],
+  retro:['Rugbyshirt','Rechte broek'],
+  casual:['T-shirt','Casual broek']
+ };
+ function recommendations(values){
+  const style=values.stijl||'casual';
+  const [baseTop,baseBottom]=clothingExamples[style];
+  const material=values.kleding;
+  const fit=named('pasvorm',values.pasvorm);
+  const clothes=named('kleding',material);
+  const color=named('kleur',values.kleur);
+  const topByMaterial={
+   katoen:baseTop,
+   denim:style==='streetwear'?'Denim jack':style==='retro'?'Retro denim jack':'Denim overshirt',
+   fleece:style==='sportief'?'Fleece trainingstop':'Fleece hoodie',
+   technisch:style==='casual'?'Licht jack':'Technisch jack'
+  };
+  const bottomByMaterial={
+   katoen:baseBottom,denim:style==='streetwear'?'Cargojeans':style==='retro'?'Rechte jeans':'Jeans',
+   fleece:style==='retro'?'Fleece broek':'Fleece jogger',technisch:style==='streetwear'?'Technische cargobroek':'Technische broek'
+  };
+  const shoe=named('sneaker',values.sneaker);
+  const sole=named('zool',values.zool);
+  const shoeShape={hoog:'Hoge sneaker',laag:'Lage sneaker'}[values.profiel];
+  const shoeType={mesh:'Mesh',suede:'Suède',leer:'Leer',textiel:'Textiel'}[values.sneaker];
+  const sneaker=shoeShape||'Sneaker';
+  const shared=[fit,color].filter(Boolean);
+  return {
+   palette:palette[values.kleur]||palette.neutraal,
+   items:[
+    {type:'shirt',label:topByMaterial[material]||baseTop,details:[clothes,...shared].filter(Boolean),keys:['stijl','kleding','pasvorm','kleur']},
+    {type:'pants',label:bottomByMaterial[material]||baseBottom,details:[clothes,...shared].filter(Boolean),keys:['stijl','kleding','pasvorm','kleur']},
+    {type:'shoe',label:sneaker+(shoeType?' · '+shoeType:''),details:[shoe,sole?sole+' zoolgevoel':'',color].filter(Boolean),keys:['sneaker','profiel','zool','kleur']}
+   ]
+  };
+ }
+ function choiceArt(ctx,item,x,y,unit,colors,profile){
+  productArt(ctx,item.type,x,y,unit,colors,profile.stijl,profile.profiel,profile.pasvorm);
+  const fabric=item.type==='shoe'?profile.sneaker:profile.kleding;
+  const grain={mesh:9,suede:16,leer:0,textiel:13,katoen:0,denim:12,fleece:16,technisch:8}[fabric]||0;
+  ctx.save();ctx.translate(x,y);ctx.scale(unit,unit);
+  ctx.strokeStyle=colors[2];ctx.fillStyle=colors[2];ctx.globalAlpha=.30;
+  if(item.type==='shoe'){
+   for(let i=0;i<grain;i++){
+    const u=-44+i*6,v=22+(i*3%9);
+    ctx.fillRect(u,v,fabric==='mesh'?2:5,fabric==='mesh'?2:1.5);
+   }
+   if(profile.zool==='zacht'||profile.zool==='stevig'){
+    ctx.globalAlpha=.82;ctx.lineWidth=profile.zool==='zacht'?7:3;
+    ctx.beginPath();ctx.moveTo(-70,40);ctx.quadraticCurveTo(-9,49,60,37);ctx.stroke();
+   }
+  }else if(grain){
+   for(let i=0;i<grain;i++){
+    const u=-24+(i*7%48),v=-22+i*3;
+    ctx.fillRect(u,v,fabric==='fleece'?2.4:5,fabric==='fleece'?2.4:1.3);
+   }
+  }
+  ctx.restore();
+ }
+ function productArt(ctx,type,x,y,unit,colors,style='casual',shape='laag',fit='normaal'){
+  ctx.save();ctx.translate(x,y);ctx.scale(unit,unit);
+  const width=fit==='ruim'?1.09:fit==='aansluitend'?.91:1;
+  ctx.scale(type==='shoe'?1:width,1);
+  const silhouette={
+   shirt:'M -51 -70 L -23 -78 Q 0 -62 23 -78 L 51 -70 L 78 -40 L 55 -14 L 42 -26 L 44 66 L -44 66 L -42 -26 L -55 -14 L -78 -40 Z',
+   pants:'M -43 -76 H 43 L 49 73 L 11 76 L 0 -18 L -10 76 L -49 73 Z',
+   shoe:shape==='hoog'?'M -81 38 Q -80 20 -64 17 L -29 10 L -4 -38 L 40 -40 L 44 -18 L 69 -8 L 74 35 Q 30 55 -73 47 Z':'M -81 38 Q -80 20 -57 17 L -28 10 L -7 -12 L 32 -17 L 45 -5 L 67 -8 L 74 35 Q 30 55 -73 47 Z'
+  }[type];
+  ctx.fillStyle=colors[type==='pants'?1:0];ctx.fill(new Path2D(silhouette));
+  ctx.fillStyle=colors[2];
+  if(type==='shirt'){
+   if(style==='streetwear'){ctx.beginPath();ctx.ellipse(0,-71,24,17,0,0,Math.PI*2);ctx.strokeStyle=colors[2];ctx.lineWidth=4;ctx.stroke();ctx.fillRect(-21,32,42,13);}
+   if(style==='sportief'){ctx.fillRect(-39,-58,7,90);ctx.fillRect(32,-58,7,90);}
+   if(style==='retro')for(const v of [-40,-12,16,44])ctx.fillRect(-42,v,84,8);
+  }
+  if(type==='pants'){
+   if(style==='streetwear'||style==='sportief'){ctx.fillRect(-40,-31,17,27);ctx.fillRect(23,-31,17,27);}
+   ctx.fillRect(-40,-74,80,5);
+  }
+  if(type==='shoe'){
+   ctx.fill(new Path2D('M -81 38 Q -41 47 74 31 L 73 43 Q 28 57 -73 48 Z'));
+   for(let i=0;i<4;i++){ctx.save();ctx.translate(-16+i*10,8-i*2);ctx.rotate(-.43);ctx.fillRect(-6,-2,16,3);ctx.restore();}
+  }
+  ctx.restore();
+ }
+
+
+const view=document.querySelector('#view');
+const gl=view.getContext('webgl',{antialias:true});
+if(!gl){document.querySelector('#error').hidden=false;document.querySelector('#enter').hidden=true;}
+else { try{buildWalkthrough();}catch(error){console.error(error);document.querySelector("#error").hidden=false;document.querySelector("#enter").hidden=true;} }
+function buildWalkthrough(){
+ const program=gl.createProgram();
+ function compile(type,source){
+  const shader=gl.createShader(type);
+  gl.shaderSource(shader,source);gl.compileShader(shader);
+  if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(shader));
+  gl.attachShader(program,shader);
+ }
+ compile(gl.VERTEX_SHADER,`attribute vec3 p,n;attribute vec4 color;attribute vec2 uv;attribute vec3 surface;
+ uniform mediump vec3 eye;uniform vec3 right,up,forward;uniform vec2 lens;
+ varying vec3 world,normal,material;varying vec4 tint;varying vec2 tex;
+ void main(){
+  vec3 d=p-eye;float z=dot(d,forward);
+  gl_Position=vec4(dot(d,right)*lens.x,dot(d,up)*lens.y,1.003*z-.10015,z);
+  world=p;normal=n;tint=color;tex=uv;material=surface;
+ }`);
+ compile(gl.FRAGMENT_SHADER,`precision mediump float;
+ uniform vec3 eye;uniform sampler2D decal;uniform float useDecal;
+ varying vec3 world,normal,material;varying vec4 tint;varying vec2 tex;
+ float hash(vec2 p){return fract(sin(dot(mod(p,113.),vec2(12.9898,78.233)))*4375.18);}
+ vec3 lamp(vec3 position,vec3 tone,vec3 n,float power){
+  vec3 d=position-world;float r=dot(d,d);
+  float diffuse=max(dot(n,normalize(d)),0.);
+  return tone*power*(.16+.84*diffuse)/(1.+r*.66);
+ }
+ void main(){
+  vec4 base=tint;if(useDecal>.5){base*=texture2D(decal,tex);if(base.a<.05)discard;}
+  vec3 n=normalize(normal);
+  vec2 grain=abs(n.y)>.48?world.xz:(abs(n.z)>.48?world.xy:world.zy);
+  float gr=hash(floor(grain*108.));float coarse=hash(floor(grain*9.));
+  float detail=1.+(gr-.5)*material.x*.22+(coarse-.5)*material.x*.13;
+  if(material.y>.5){
+   vec2 grid=fract(world.xz*1.67);
+   float seam=smoothstep(.002,.014,min(min(grid.x,1.-grid.x),min(grid.y,1.-grid.y)));
+   detail*=mix(.68,1.,seam);
+  }
+  vec3 warm=vec3(1.,.83,.67);
+  float outside=smoothstep(9.68,10.45,world.z);
+  vec3 light=mix(vec3(.32,.33,.36),vec3(.69,.73,.80),outside);
+  float south=smoothstep(4.64,5.25,world.z);
+  float east=smoothstep(4.0,5.49,world.x);
+  light+=south*east*lamp(vec3(6.10,2.7,5.75),warm,n,1.8);
+  light+=south*east*lamp(vec3(6.55,2.66,7.36),warm,n,1.1);
+  light+=south*lamp(vec3(6.,3.2,11.3),vec3(1.,.92,.8),n,.65);
+  light+=south*(1.-east)*lamp(vec3(2.15,2.5,7.40),vec3(.62,.83,1.),n,1.6);
+  light+=(1.-south)*(1.-east)*lamp(vec3(2.37,2.58,1.35),warm,n,1.65);
+  light+=(1.-south)*(1.-east)*lamp(vec3(2.70,2.59,3.54),warm,n,1.29);
+  light+=(1.-south)*east*lamp(vec3(6.58,2.44,1.65),vec3(.72,.85,1.),n,1.65);
+  vec3 facing=normalize(eye-world);
+  float edge=pow(1.-abs(dot(n,facing)),3.);
+  vec3 painted=base.rgb*detail*light;
+  painted=mix(painted,base.rgb,clamp(material.z,0.,1.));
+  if(base.a<.7&&useDecal<.5)painted+=vec3(.20,.29,.34)*edge;
+  gl_FragColor=vec4(painted,base.a);
+ }`);
+ gl.linkProgram(program);
+ if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
+ gl.useProgram(program);
+ const uniforms=Object.fromEntries(['eye','right','up','forward','lens','decal','useDecal'].map(name=>[name,gl.getUniformLocation(program,name)]));
+ const layout=[['p',3,0],['n',3,12],['color',4,24],['uv',2,40],['surface',3,48]].map(([name,size,offset])=>[gl.getAttribLocation(program,name),size,offset]);
+ const opaque=[],glass=[],decals=[],solids=[];
+ const textures=[];
+ const color=(hex,alpha=1)=>hex.match(/[0-9a-f]{2}/gi).map(v=>parseInt(v,16)/255).concat(alpha);
+ const paint=(hex,grain=.4,tile=0,emit=0,alpha=1)=>({rgb:color(hex,alpha),grain,tile,emit});
+ function vert(dest,p,n,m,uv=[0,0]){dest.push(...p,...n,...m.rgb,...uv,m.grain,m.tile,m.emit);}
+ const squareUV=[[0,0],[1,0],[1,1],[0,1]];
+ function quad(dest,ps,n,m){
+  for(const i of [0,1,2,0,2,3])vert(dest,ps[i],n,m,squareUV[i]);
+ }
+ const points=[[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]];
+ const faces=[[[1,0,0],[1,2,6,5]],[[-1,0,0],[4,7,3,0]],[[0,1,0],[3,7,6,2]],[[0,-1,0],[4,0,1,5]],[[0,0,1],[5,6,7,4]],[[0,0,-1],[0,3,2,1]]];
+ function box(x,y,z,w,h,d,m,rot=0,solid=false){
+  const dest=m.rgb[3]<1?[]:opaque;
+  const c=Math.cos(rot),s=Math.sin(rot);
+  const corners=points.map(([a,b,e])=>[x+a*w*c/2+e*d*s/2,y+b*h/2,z-a*w*s/2+e*d*c/2]);
+  for(const [[a,b,e],ids] of faces)quad(dest,ids.map(i=>corners[i]),[a*c+e*s,b,-a*s+e*c],m);
+  if(dest!==opaque)glass.push({center:[x,y,z],data:dest});
+  if(solid)solids.push([x-w/2,x+w/2,z-d/2,z+d/2]);
+ }
+ function ellipsoid(x,y,z,w,h,d,m,tilt=0,rotation=0){
+  const c=Math.cos(tilt),s=Math.sin(tilt),a=Math.cos(rotation),b=Math.sin(rotation);
+  function rotate(i,j,k){const v=i*c-j*s;return [a*v+b*k,i*s+j*c,-b*v+a*k];}
+  function point(lat,lon){
+   const u=Math.cos(lat)*Math.cos(lon),v=Math.sin(lat),t=Math.cos(lat)*Math.sin(lon);
+   const vtx=rotate(w*u/2,h*v/2,d*t/2),n=rotate(u/w,v/h,t/d),norm=Math.hypot(...n);
+   return [[x+vtx[0],y+vtx[1],z+vtx[2]],n.map(value=>value/norm)];
+  }
+  for(let i=0;i<8;i++)for(let j=0;j<12;j++){
+   const lat0=(i/8-.5)*Math.PI,lat1=((i+1)/8-.5)*Math.PI;
+   const lon0=j/6*Math.PI,lon1=(j+1)/6*Math.PI;
+   for(const [lat,lon] of [[lat0,lon0],[lat1,lon0],[lat1,lon1],[lat0,lon0],[lat1,lon1],[lat0,lon1]]){
+    const [p,n]=point(lat,lon);vert(opaque,p,n,m);
+   }
+  }
+ }
+ function sign(x,y,z,w,h,draw,rotation=0){
+  const surface=document.createElement('canvas');surface.width=1024;surface.height=512;
+  draw(surface.getContext('2d'),1024,512);
+  const texture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,texture);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,surface);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+  gl.generateMipmap(gl.TEXTURE_2D);
+  textures.push(texture);
+  const mesh=[];
+  const c=Math.cos(rotation),s=Math.sin(rotation);
+  const corners=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>[x+u*w*c/2,y+v*h/2,z-u*w*s/2]);
+  quad(mesh,corners,[s,0,c],paint('ffffff',0,0,.72));
+  decals.push({texture,data:mesh});
+  return ()=>{
+   const context=surface.getContext('2d');context.clearRect(0,0,surface.width,surface.height);
+   draw(context,surface.width,surface.height);
+   gl.bindTexture(gl.TEXTURE_2D,texture);
+   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,surface);
+   gl.generateMipmap(gl.TEXTURE_2D);
+  };
+ }
+ const exhibits=[],likes=new Map(),screenPainters=[];
+ const fallbackProfile={stijl:'casual',kleur:'neutraal',kleding:'katoen',sneaker:'mesh',pasvorm:'normaal',profiel:'laag',zool:'neutraal'};
+ let scanTaken=false,profile={},preferenceSources={},selection=recommendations(profile);
+ function exhibit(id,title,room,x,y,z,traits={},weight=1){
+  const entry={id,title,room,x,y,z,traits,weight};
+  exhibits.push(entry);return entry;
+ }
+ function refreshSelection(){
+  const scores=new Map();
+  for(const item of likes.values()){
+   if(item.kind==='result')continue;
+   for(const [key,value] of Object.entries(item.traits)){
+    const direct=item.room===3;
+    if(!scores.has(key)||(direct&&!scores.get(key).direct))scores.set(key,{direct,values:new Map()});
+    const group=scores.get(key);
+    if(group.direct!==direct)continue;
+    const existing=group.values.get(value)||{weight:0,titles:[]};
+    group.values.delete(value);
+    group.values.set(value,{weight:existing.weight+item.weight,titles:[...existing.titles,item.title]});
+   }
+  }
+  const winners=[...scores].map(([key,{values}])=>[key,[...values].reduce((best,entry)=>entry[1].weight>=best[1].weight?entry:best)]);
+  profile=Object.fromEntries(winners.map(([key,[value]])=>[key,value]));
+  preferenceSources=Object.fromEntries(winners.map(([key,[,winner]])=>[key,winner.titles]));
+  selection=recommendations(profile);
+  if(scanTaken){selection.items[0].details.push('Borst 96 cm');selection.items[1].details.push('Taille 80 cm');selection.items[2].details.push('Voetlengte 26,4 cm');}
+  selection.inspiration=[...likes.values()].filter(item=>item.historical).at(-1)?.title;
+  for(const paintScreen of screenPainters)paintScreen();
+ }
+ function caption(ctx,w,h,title,small){
+  ctx.fillStyle='#24242b';ctx.fillRect(0,0,w,h);
+  ctx.fillStyle='#e69366';ctx.fillRect(38,60,12,390);
+  ctx.fillStyle='#fff0e4';ctx.font='bold 114px system-ui';ctx.fillText(title,82,239,896);
+  ctx.fillStyle='#edc5a5';ctx.font='58px system-ui';ctx.fillText(small,87,372,883);
+ }
+function buildRoomOne(){
+ const charcoal=paint('282a2d',.6),black=paint('17191c',.45),metal=paint('444a50',.37),silver=paint('888d94',.32);
+ const roomFloor=paint('373636',.85,1),mallFloor=paint('a39b8d',.85,1),warm=paint('ffdfaa',0,0,1);
+ const red=paint('a9182b',1),redEdge=paint('641622',.8),white=paint('e1d8ce',.35);
+ const glazing=paint('7c9fb4',0,0,.7,.13), darkFabric=paint('292a27',.9);
+ function wall(x,z,w,d,m=charcoal){box(x,1.42,z,w,2.84,d,m,0,true);}
+ box(6.155,-.075,7.44,3.69,.15,4.87,roomFloor);
+ box(6.155,2.91,7.44,3.70,.14,4.87,paint('222325',.65));
+ box(5.96,-.09,12.76,9.2,.18,5.78,mallFloor);
+ box(5.96,3.47,12.45,9.2,.13,5.55,paint('a19b8e',.32));
+ wall(6.155,5.03,3.69,.14);
+ wall(8.01,7.44,.14,4.86);
+ wall(4.31,6.65,.14,3.27);
+ wall(4.31,9.63,.14,.51);
+ for(const x of [4.42,7.9])box(x,.047,7.4,.035,.092,4.65,black);
+ for(const side of [[9.94,3.84]])wall(side[0],9.875,side[1],.22,paint('292b2e',.75));
+ box(6.16,2.64,9.89,3.71,.46,.24,black);
+ const storefront=[[4.32,5.25],[6.68,7.99]];
+ for(const [a,b] of storefront){
+  const mid=(a+b)/2;
+  box(mid,1.24,9.875,b-a,2.39,.035,glazing,0,true);
+  box(mid,.06,9.875,b-a,.095,.105,metal);
+  box(mid,2.44,9.875,b-a,.081,.105,metal);
+  for(const x of [a,mid,b])box(x,1.24,9.875,.041,2.4,.078,metal);
+ }
+ const entrance=5.965;
+ box(entrance,.012,9.875,1.43,.018,.12,silver);
+ for(const [x,a] of [[5.34,-1.30],[6.59,1.30]]){
+  box(x,1.15,10.17,.65,2.24,.037,glazing,a);
+  for(const y of [.04,2.27])box(x,y,10.17,.66,.05,.058,metal,a);
+  for(const dx of [-.32,.32])box(x+dx*Math.cos(a),1.15,10.17-dx*Math.sin(a),.04,2.23,.055,metal,a);
+ }
+ box(entrance,.010,11.67,1.62,.023,3.46,red);
+ for(const x of [5.18,6.75])box(x,.024,11.67,.032,.006,3.46,redEdge);
+ for(let i=0;i<3;i++){
+  const z=10.63+i*1.52;
+  box(6.0,3.39,z,4.4,.065,.085,metal);
+  box(6.0,3.345,z,3.82,.024,.044,paint('f3e8d5',0,0,1));
+ }
+ wall(1.38,12.55,.14,5.4,paint('898276',.6));
+ wall(10.55,12.55,.14,5.4,paint('898276',.6));
+ wall(5.96,15.57,9.2,.14,paint('777269',.6));
+ for(const x of [2.4,9.58]){
+  box(x,1.45,10.04,.84,2.88,.5,paint('776c62',.62),0,true);
+  box(x,1.43,10.31,.026,2.47,.026,warm);
+  box(x,.24,12.9,1.32,.48,.54,paint('514940'),0,true);
+  box(x,.49,12.9,1.33,.06,.55,paint('62544a'));
+ }
+ function plate(ctx,width,height,title,subtitle,accent='e54b52'){
+  ctx.clearRect(0,0,width,height);
+  ctx.fillStyle='#'+accent;ctx.fillRect(22,140,9,216);
+  ctx.fillStyle='#f7f3e9';ctx.font='bold 83px system-ui';ctx.fillText(title,68,263,930);
+  ctx.fillStyle='#d9cfc5';ctx.font='32px system-ui';ctx.fillText(subtitle,72,329,900);
+ }
+ function storefrontLogo(ctx,w,h){
+  ctx.fillStyle='#0c0c0c';ctx.fillRect(0,0,w,h);
+  ctx.save();ctx.translate(8,29);ctx.scale(1.16,1.56);
+  ctx.fillStyle='#030303';ctx.fillRect(0,0,244,280);
+  ctx.translate(0,-6);
+  ctx.fillStyle='#fff';
+  ctx.fill(new Path2D('M31 179 Q35 162 56 143 L86 124 L101 116 L97 103 Q92 88 95 78 Q98 67 113 61 Q123 56 135 57 L141 60 L143 67 L141 75 L145 83 L145 87 L141 89 L144 94 L140 96 L140 102 Q138 107 130 106 L126 116 L142 119 L165 130 Q184 143 202 175 L204 181 Q194 199 167 207 L153 207 L152 218 L83 218 L80 207 L68 207 Q41 200 31 179 Z'));
+  ctx.fillStyle='#070707';
+  for(const path of [
+   'M96 84 Q96 68 117 62 L134 60 L138 64 L138 70 Q130 72 127 80 L124 87 Q114 84 110 89 L109 98 L112 107 L111 115 L102 111 L103 101 Z',
+   'M113 105 L119 107 L119 118 L126 120 L122 129 L117 124 L112 129 L107 119 Z',
+   'M58 146 L80 132 L81 139 L62 153 Z','M64 158 L82 144 L83 151 L68 165 Z',
+   'M89 131 L96 127 L101 216 L94 216 Z','M104 127 L110 131 L112 217 L105 217 Z',
+   'M120 133 L126 130 L124 217 L118 217 Z','M133 127 L140 129 L138 217 L131 217 Z',
+   'M148 130 L154 134 L150 216 L143 216 Z','M158 134 L178 148 L175 154 L158 143 Z','M158 149 L173 158 L171 166 L158 157 Z',
+   'M52 175 L66 164 L71 174 L83 178 L76 198 L69 196 Q56 187 52 175 Z',
+   'M165 177 L172 171 L181 166 L190 180 Q179 191 161 197 L156 195 Z'
+  ])ctx.fill(new Path2D(path));
+  ctx.fillStyle='#fff';
+  for(const y of [145,157,169]){ctx.beginPath();ctx.arc(115,y,1.65,0,6.3);ctx.fill();}
+  ctx.restore();
+  ctx.fillStyle='#fff';ctx.font='950 127px system-ui, sans-serif';ctx.textBaseline='middle';
+  ctx.fillText('FOOT LOCKER',322,260,w-369);
+ }
+ box(6.16,2.52,10.025,3.54,.56,.05,black);
+ sign(6.16,2.52,10.053,3.47,.53,storefrontLogo);
+ box(6.16,2.74,5.92,3.25,.04,.05,metal);
+ for(const x of [4.9,5.72,6.55,7.37]){
+  box(x,2.67,5.92,.1,.13,.115,black);
+  box(x,2.61,5.92,.075,.025,.082,warm);
+ }
+ for(const z of [7.03,8.61]){
+  box(6.21,2.79,z,2.55,.035,.075,metal);
+  box(6.21,2.765,z,2.17,.015,.033,warm);
+ }
+ const leftCase=paint('212225',.56), oak=paint('695644',.70);
+ const warmEdge=paint('ffce85',0,0,.92), steel=paint('52565b',.5);
+ const panel=paint('25292d',.5);
+ const archiveHead=paint('161719',.4);
+ box(6.155,2.50,5.096,3.55,.53,.024,archiveHead);
+ sign(6.155,2.50,5.112,3.36,.62,(ctx,w,h)=>plate(ctx,w,h,'FOOT LOCKER SINDS 1974','VIJF DECENNIA SNEAKERCULTUUR'));
+ function shortPanel(ctx,w,h,title,lines,accent='#f58a70'){
+  ctx.fillStyle='#17191c';ctx.fillRect(0,0,w,h);
+  ctx.strokeStyle='#746558';ctx.lineWidth=7;ctx.strokeRect(4,4,w-8,h-8);
+  ctx.fillStyle=accent;ctx.fillRect(46,45,95,10);
+  ctx.font='bold 114px system-ui';ctx.fillText(title,43,188,w-86);
+  ctx.fillStyle='#fff5e6';ctx.font='bold 63px system-ui';
+  lines.forEach((line,i)=>ctx.fillText(line,46,289+i*86,w-92));
+ }
+ museumHistory.timeline.forEach(([year,title],i)=>{
+  const x=4.935+i*.813;
+  box(x,1.98,5.103,.745,.50,.045,panel);
+  sign(x,1.98,5.129,.708,.465,(ctx,w,h)=>{
+   const words=title.split(' '), split=Math.ceil(words.length/2);
+   shortPanel(ctx,w,h,year,[words.slice(0,split).join(' '),words.slice(split).join(' ')].filter(Boolean));
+  });
+ });
+ function displayCase(x,z,w,d){
+  box(x,.49,z,w,.98,d,leftCase,0,true);
+  box(x,.980,z,w+.022,.047,d+.025,oak);
+  box(x,.88,z+d*.500,w-.11,.013,.025,warmEdge);
+  for(const a of [-1,1])box(x+a*(w/2-.021),1.25,z,.033,.52,d,glazing);
+  for(const a of [-1,1])box(x,1.25,z+a*(d/2-.021),w,.52,.025,glazing);
+  box(x,1.515,z,w,.022,d,glazing);
+  for(const a of [-1,1])for(const b of [-1,1]){
+   box(x+a*(w/2-.025),1.25,z+b*(d/2-.023),.039,.532,.038,steel);
+  }
+  for(const a of [-1,1]){
+   box(x,1.527,z+a*(d/2-.016),w,.025,.025,steel);
+   box(x+a*(w/2-.016),1.527,z,.025,.025,d,steel);
+  }
+ }
+ displayCase(6.15,5.53,3.28,.72);
+ displayCase(7.59,7.44,.68,2.89);
+ box(7.88,2.19,7.45,.025,.43,2.8,archiveHead);
+ sign(7.859,2.27,7.43,2.36,.47,(ctx,w,h)=>plate(ctx,w,h,'RELEASES & JUBILEA','2014 — 2024'),-Math.PI/2);
+ const midsole=[[-.50,.08],[-.44,.025],[-.21,0],[.12,.01],[.40,.015],[.49,.045],[.50,.12],[.36,.15],[.06,.14],[-.24,.14],[-.47,.15]];
+ const low=[[-.48,.13],[-.42,.235],[-.26,.27],[-.09,.33],[.11,.48],[.35,.49],[.46,.40],[.47,.12]];
+ const high=[[-.48,.13],[-.42,.235],[-.27,.28],[-.10,.35],[.08,.54],[.22,.63],[.39,.60],[.47,.53],[.47,.13]];
+ const archiveColors={
+  tn:['426eaa','d9dedb','151b26'],tiffany:['45bbae','eceae2','131515'],galaxy:['292b51','adcda2','151929'],
+  gamma:['1e1e25','316478','080b11'],yeezy:['bd222a','c92b32','a01421'],tn25:['9968b9','d5d9de','29293c'],
+  af1:['f1eee5','ddd7ca','1f2226'],superstar:['e7e3da','ddd4c6','15171c'],nb:['e9e9de','e4ded0','25272a']
+ };
+ function modelShoe(id,x,z,rotation=0,scale=1){
+  const [upper,sole,trim]=archiveColors[id],c=Math.cos(rotation),s=Math.sin(rotation);
+  const feet=id==='yeezy'||id==='galaxy'||id==='gamma';
+  const baseY=1.02, length=.47*scale, height=.42*scale, width=.165*scale;
+  const place=(u,v,d)=>[x+u*length*c+d*width*s,baseY+v*height,z-u*length*s+d*width*c];
+  const normal=(u,v,d)=>[u*c+d*s,v,-u*s+d*c];
+  function flat(points,n,m){for(let i=1;i<points.length-1;i++)for(const p of [points[0],points[i],points[i+1]])vert(opaque,place(...p),normal(...n),m);}
+  function form(profile,m,factor){
+   const center=[.035,.13,0];
+   for(let i=0;i<profile.length;i++){
+    const [u,v]=profile[i],[p,q]=profile[(i+1)%profile.length];
+    const waist=t=>factor*(.83+.14*Math.cos(t*3.1));
+    for(const side of [-1,1]){
+     const a=[u,v,side*waist(u)],b=[p,q,side*waist(p)];
+     const inset=.82;
+     const aOut=[u*inset,v*inset+.04,side*waist(u)*1.13];
+     const bOut=[p*inset,q*inset+.04,side*waist(p)*1.13];
+     flat([a,b,bOut,aOut],[0,.32,side*.95],m);
+     flat([aOut,bOut,[center[0],center[1],side*factor*1.14]],[0,0,side],m);
+    }
+    flat([[u,v,-waist(u)],[p,q,-waist(p)],[p,q,waist(p)],[u,v,waist(u)]],[0,.86,0],m);
+   }
+  }
+  const main=paint(upper,.86), rubber=paint(sole,.74), dark=paint(trim,.8);
+  form(midsole,rubber,.47);
+  form(feet?high:low,main,.46);
+  const outer=.531;
+  function stripe(poly,m){flat(poly.map(([u,v])=>[u,v,outer]),[0,0,1],m);}
+  stripe([[-.40,.133],[.38,.133],[.446,.19],[.425,.23],[-.34,.182]],dark);
+  if(id==='tn'||id==='tn25'){
+   for(let i=0;i<6;i++){
+    const u=-.315+i*.118,v=.335+Math.max(0,i-2)*.034;
+    stripe([[u,.17],[u+.038,.17],[u+.105,v],[u+.075,v]],paint(i%2&&id==='tn25'?'c44c7d':trim,.3));
+   }
+   for(let i=0;i<4;i++){const u=-.3+i*.16;stripe([[u,.054],[u+.10,.058],[u+.106,.105],[u-.008,.105]],paint(id==='tn25'?'d1ae58':'405963',.3,.0,.12));}
+  }else if(id==='tiffany'){
+   stripe([[.18,.18],[.43,.18],[.429,.44],[.28,.43]],dark);
+   stripe([[-.45,.16],[-.31,.16],[-.24,.248],[-.40,.233]],dark);
+   stripe([[-.19,.224],[-.106,.198],[.30,.337],[.136,.247],[-.113,.234]],paint('d9dce1',.3));
+  }else if(id==='galaxy'){
+   stripe([[-.39,.19],[-.19,.268],[.05,.252],[.28,.431],[.43,.37],[.31,.205]],paint('83558d',.65));
+   for(let i=0;i<17;i++){const u=-.33+(i*17%27)*.026,v=.19+(i*7%12)*.013;stripe([[u,v],[u+.016,v+.013],[u+.023,v]],paint(i%3?'e8cbbb':'79cad1',0,0,.28));}
+  }else if(id==='yeezy'){
+   stripe([[-.21,.185],[-.097,.178],[.039,.392],[-.065,.375]],paint('ed343e',.6));
+   for(let i=0;i<6;i++){const u=.19+(i%3)*.07,v=.31+Math.floor(i/3)*.08;stripe([[u,v],[u+.04,v+.021],[u+.047,v-.024]],paint('800a1c',.75));}
+  }else if(id==='gamma'){
+   stripe([[-.45,.134],[.445,.134],[.44,.269],[.14,.28],[-.13,.207],[-.43,.20]],paint('060609',.14));
+   stripe([[.24,.48],[.27,.53],[.30,.50],[.29,.456]],paint('32a4aa',.2,.0,.16));
+  }else if(id==='nb'){
+   stripe([[-.10,.21],[-.06,.21],[-.06,.365],[.07,.23],[.10,.23],[.10,.38],[.065,.38],[.065,.29],[-.035,.395],[-.10,.395]],dark);
+  }else if(id==='superstar'){
+   for(let i=0;i<3;i++){const u=-.12+i*.09;stripe([[u,.21],[u+.035,.21],[u+.095,.403],[u+.055,.40]],dark);}
+   stripe([[-.468,.137],[-.25,.148],[-.24,.235],[-.42,.224]],paint('e1d2b1',.48));
+  }else{
+   stripe([[-.16,.24],[-.075,.209],[.28,.335],[.118,.25],[-.075,.241]],dark);
+  }
+  for(let i=0;i<4;i++){
+   const [px,py,pz]=place(-.17+i*.065,.29+i*.038,0);
+   box(px,py,pz,.019*scale,.010*scale,.09*scale,paint(id==='yeezy'?'ce2830':'eeeae4',.38),rotation);
+  }
+ }
+ museumHistory.shoes.forEach((shoe,i)=>{
+  const side=i>3,angle=side?-Math.PI/2:0;
+  if(shoe.id==='fl50'){
+   ['af1','superstar','nb'].forEach((id,j)=>modelShoe(id,shoe.x,shoe.z+(j-1)*.25,angle,.59));
+  }else modelShoe(shoe.id,shoe.x,shoe.z,angle);
+  const signX=side?7.229:shoe.x,signZ=side?shoe.z:5.909;
+  sign(signX,1.105,signZ,side?.74:.70,.205,(ctx,w,h)=>{
+   ctx.fillStyle='#201c1a';ctx.fillRect(0,0,w,h);
+   ctx.font='bold 100px system-ui';ctx.fillStyle='#fff1db';ctx.fillText(shoe.label,41,173,925);
+   ctx.font='67px system-ui';ctx.fillStyle='#e2bc84';ctx.fillText(shoe.color+' · '+shoe.year,42,289,925);
+   ctx.font='52px system-ui';ctx.fillStyle='#e5ded2';ctx.fillText(shoe.short,42,395,930);
+  },angle);
+ });
+ function mannequin(x,z,rotation,look,label){
+  const c=Math.cos(rotation),s=Math.sin(rotation);
+  const local=(u,d)=>[x+u*c+d*s,z-u*s+d*c];
+  function shape(u,y,d,w,h,depth,tone,tilt=0){
+   const [px,pz]=local(u,d);
+   ellipsoid(px,y,pz,w,h,depth,tone,tilt,rotation);
+  }
+  function detail(u,y,d,w,h,depth,tone){
+   const [px,pz]=local(u,d);
+   box(px,y,pz,w,h,depth,tone,rotation);
+  }
+  const top=paint(look.top,.8),pants=paint(look.pants,.85),skin=paint('b9b4a9',.23);
+  const accent=paint(look.accent,.66), shoe=paint(look.shoe,.54);
+  detail(0,.085,0,.49,.17,.48,paint('1e2025',.58));
+  solids.push([x-.25,x+.25,z-.25,z+.25]);
+  detail(0,.176,0,.50,.024,.49,steel);
+  for(const k of [-1,1]){
+   const hip=.090*k, toe=.109*k, sleeve=.244*k;
+   shape(toe,.222,.056,.132,.075,.232,shoe);
+   shape(toe,.257,.038,.128,.09,.181,accent);
+   shape(toe,.441,-.017,look.wide?.174:.122,.385,.143,pants,k*.033);
+   shape(hip,.737,-.013,look.wide?.198:.165,.383,.169,pants,k*.053);
+   shape(sleeve,1.278,0,.121,.46,.136,top,k*.11);
+   shape(sleeve+k*.031,1.016,.005,.076,.117,.086,skin);
+   if(look.sport)detail(sleeve,1.27,.063,.029,.255,.016,accent);
+  }
+  shape(0,.898,-.013,.366,.24,.222,pants);
+  shape(0,1.298,0,look.wide?.431:.376,.521,.221,top);
+  shape(0,1.554,0,.115,.116,.119,skin);
+  shape(0,1.67,.008,.163,.226,.173,skin);
+  if(look.sport)detail(0,1.38,.115,.123,.064,.013,accent);
+  else detail(0,1.30,.114,.028,.245,.016,accent);
+  if(look.hood)shape(0,1.493,-.067,.257,.161,.148,top);
+  for(const u of [-.092,.092])detail(u,1.167,.098,.076,.034,.024,accent);
+  const [sx,sz]=local(0,.252);
+  sign(sx,.093,sz,.43,.115,(ctx,w,h)=>{
+   ctx.fillStyle='#24252a';ctx.fillRect(0,0,w,h);
+   ctx.font='bold 112px system-ui';ctx.fillStyle='#f0e2d3';ctx.fillText(label,56,305,910);
+  },rotation);
+ }
+ mannequin(4.73,6.36,Math.PI/2,{top:'616b4e',pants:'a69177',accent:'393b2f',shoe:'cfc3aa',wide:true,hood:true},'Streetwear');
+ mannequin(4.73,7.14,Math.PI/2,{top:'ad2638',pants:'272d3d',accent:'e8ddd0',shoe:'dbd6d1',sport:true},'Sportswear');
+ mannequin(4.73,7.92,Math.PI/2,{top:'917799',pants:'47566a',accent:'e0cba3',shoe:'e7d2ab'},'Retro');
+ mannequin(7.46,9.37,-Math.PI/2,{top:'c9b89f',pants:'3c3b39',accent:'887761',shoe:'eeebe5'},'Casual');
+
+ const traits={
+  tn:{stijl:'sportief',kleur:'blauw',sneaker:'mesh',profiel:'laag'},
+  tiffany:{stijl:'streetwear',kleur:'kleuraccent',sneaker:'suede',profiel:'laag'},
+  galaxy:{stijl:'sportief',kleur:'kleuraccent',profiel:'hoog',zool:'stevig'},
+  gamma:{stijl:'sportief',kleur:'donker',profiel:'hoog',zool:'stevig'},
+  yeezy:{stijl:'streetwear',kleur:'kleuraccent',profiel:'hoog'},
+  tn25:{stijl:'sportief',kleur:'kleuraccent',sneaker:'mesh',profiel:'laag'},
+  fl50:{stijl:'retro',kleur:'neutraal',sneaker:'leer',profiel:'laag'}
+ };
+ museumHistory.shoes.forEach(shoe=>{
+  const item=exhibit(shoe.id,shoe.title,1,shoe.x,1.14,shoe.z,traits[shoe.id]);
+  item.historical=true;
+ });
+ [['Nike Air Force 1','streetwear',8.05],['adidas Superstar','retro',8.30],['New Balance 550','casual',8.55]].forEach(([name,style,z],i)=>{
+  const item=exhibit('jubileum-'+i,name+' · 50 jaar',1,7.49,1.125,z,{stijl:style,kleur:'neutraal',sneaker:'leer',profiel:'laag'});
+  item.historical=true;
+ });
+ [['Streetwear',4.73,6.36,'streetwear','ruim','neutraal'],['Sportswear',4.73,7.14,'sportief','aansluitend','donker'],['Retro',4.73,7.92,'retro','normaal','kleuraccent'],['Casual',7.46,9.37,'casual','normaal','neutraal']].forEach(([label,x,z,stijl,pasvorm,kleur])=>{
+  exhibit('paspop-'+stijl,label+' · Paspop',1,x,1.33,z,{stijl,pasvorm,kleur},2);
+ });
+
+}
+function buildRoomTwo(){
+ const charcoal=paint('2b3038',.56), black=paint('171e27',.55), hardware=paint('414b56',.40);
+ const tile=paint('363d46',.78,1), gray=paint('a2b3c2',.38), blue=paint('77d1ff',0,0,.98);
+ const light=paint('d9eeff',0,0,.86), rubber=paint('45505a',.89), glassPanel=paint('7b9caf',.20,0,.55,.18);
+ const accent=paint('a92c3f',.58);
+ const entrance=3.56;
+ const spawnZ=8.86;
+ const stations=[];
+ function wall(x,z,w,d,m=charcoal){box(x,1.42,z,w,2.84,d,m,0,true);}
+ box(2.16,-.075,7.44,4.32,.15,4.88,tile);
+ box(2.16,2.91,7.44,4.32,.14,4.88,black);
+ wall(0,7.44,.15,4.88);
+ wall(.825,5,1.65,.15);
+ wall(3.53,5,1.56,.15);
+
+ for(const [x,z,rot,title] of [[4.221,8.83,-Math.PI/2,'01  HISTORIE & STIJL'],[2.2,5.108,0,'03  MATERIAAL, STIJL & KLEUR']]){
+  const side=Math.abs(rot)>.1;
+  box(x,2.52,z,side?.06:1.04,.23,side?1.06:.06,black);
+  sign(x+(side?-.041:0),2.52,z+(side?0:.042),1.01,.22,(ctx,w,h)=>caption(ctx,w,h,title,'DOORGANG'),rot);
+ }
+ for(const [a,b] of [[.06,1.55],[1.55,3.05],[3.05,4.26]]){
+  const x=(a+b)/2;
+  box(x,1.26,9.875,b-a,2.45,.036,glassPanel,0,true);
+  for(const z of [.06,2.49])box(x,z,9.875,b-a,.065,.09,hardware);
+  box(a,1.26,9.875,.051,2.45,.092,hardware);
+ }
+ box(4.26,1.26,9.875,.051,2.45,.092,hardware);
+ box(2.16,-.085,10.72,4.31,.16,1.67,paint('928775',.8,1));
+ box(2.16,2.71,9.86,4.32,.36,.19,black);
+ for(const z of [6.10,7.43,8.75]){
+  box(2.82,2.76,z,2.51,.062,.07,hardware);
+  box(2.82,2.727,z,2.4,.02,.031,light);
+ }
+ function caption(ctx,w,h,title,small){
+  ctx.fillStyle='#192532';ctx.fillRect(0,0,w,h);
+  ctx.fillStyle='#68c8ef';ctx.fillRect(34,68,16,361);
+  ctx.font='bold 110px system-ui';ctx.fillStyle='#e6f4ff';ctx.fillText(title,85,224,870);
+  ctx.font='57px system-ui';ctx.fillStyle='#aad9f3';ctx.fillText(small,88,355,850);
+ }
+ sign(2.78,2.58,5.11,2.79,.49,(ctx,w,h)=>caption(ctx,w,h,'BODYSCAN',''));
+ function footprint(x,z){
+  const cream=paint('b9d1e4',.51);
+  for(const k of [-1,1]){
+   ellipsoid(x+.031,.098,z+k*.104,.24,.014,.078,cream,0,-.09*k);
+   ellipsoid(x+.112,.098,z+k*.106,.091,.014,.092,cream);
+  }
+ }
+ for(const [i,z] of [5.92,7.27,8.62].entries()){
+  const x=1.03,d=1.17,w=1.53;
+  stations.push({number:i+1,x,z});
+  box(x,.043,z,w,.087,d,rubber);
+  box(x,.089,z,w-.19,.021,d-.17,hardware);
+  footprint(x,z);
+  for(const dz of [-.54,.54]){
+   box(x,1.18,z+dz,w,.16,.052,hardware);
+   for(const px of [.34,1.72]){
+    box(px,1.18,z+dz,.101,2.19,.103,black,0,true);
+    box(px+(px<1?.06:-.06),1.18,z+dz,.019,1.9,.030,blue);
+   }
+   box(x,2.29,z+dz,w,.103,.112,hardware);
+  }
+  box(.335,1.2,z,.088,2.19,d,black,0,true);
+  box(.39,1.18,z,.028,1.98,d-.13,paint('414c5b',.46));
+  box(.42,1.12,z,.023,.24,.20,black);
+  box(.437,1.15,z,.023,.039,.037,blue);
+  box(1.0,2.30,z,w-.03,.12,d,black);
+  box(1.01,2.229,z,.9,.026,.75,light);
+  sign(1.78,2.13,z,.96,.29,(ctx,sw,sh)=>caption(ctx,sw,sh,'BODYSCAN',''),Math.PI/2);
+  box(1.70,1.10,z+.47,.17,.22,.21,hardware,0,true);
+  box(1.79,1.10,z+.468,.025,.165,.18,blue);
+ }
+ const directionPaint=paint('bd4d59',.6);
+ for(const z of [5.92,7.27,8.62]){
+  box(2.33,.012,z,.35,.017,.05,directionPaint);
+  for(const k of [-1,1])box(2.19,.012,z+k*.05,.15,.017,.044,directionPaint,k*.7);
+ }
+
+ for(const station of stations)Object.assign(exhibit('scanner-'+station.number,'Bodyscan',2,1.22,1.43,station.z),{kind:'scanner',number:station.number});
+
+}
+ function buildRoomThree(){
+  const shell=paint('2d292a',.58),dark=paint('1e1c20',.6),timber=paint('796251',.78);
+  const gold=paint('edbd86',0,0,.93),steel=paint('4d4546',.47);
+  box(2.6,-.075,2.50,5.2,.15,5,paint('3b3636',.84,1));
+  box(2.6,2.91,2.50,5.2,.14,5,dark);
+  for(const z of [1.12,3.54]){
+   box(2.55,2.76,z,4.0,.049,.075,steel);
+   box(2.55,2.724,z,3.82,.017,.041,gold);
+  }
+  sign(2.6,2.52,.083,4.55,.47,(ctx,w,h)=>caption(ctx,w,h,'03  MATERIAAL, STIJL & KLEUR','LIKE WAT JE MOOI OF PRETTIG VINDT'));
+  function shelf(x,z,w,d){
+   box(x,.49,z,w,.98,d,dark,0,true);
+   box(x,.994,z,w+.023,.04,d+.022,timber);
+   box(x,.864,z+d/2,w-.05,.012,.017,gold);
+  }
+  function card(label,group,x,z,rotation=0){
+   sign(x,.822,z,.39,.148,(ctx,w,h)=>caption(ctx,w,h,label,group),rotation);
+  }
+  shelf(1.38,.46,2.51,.64);
+  shelf(3.92,.46,2.15,.64);
+  shelf(.40,1.9,.63,2.10);
+  shelf(.40,3.92,.63,1.72);
+  shelf(4.79,1.18,.63,1.83);
+  shelf(4.79,2.75,.63,1.22);
+  const names={
+   kleding:[['katoen','Katoen','d3bea3'],['denim','Denim','4c6284'],['fleece','Fleece','a26b63'],['technisch','Technische stof','656b77']],
+   stijl:[['streetwear','Streetwear','6f795b'],['sportief','Sportief','ae5261'],['retro','Retro','927299'],['casual','Casual','c2a883']],
+   sneaker:[['mesh','Mesh','91acb3'],['suede','Suède','c0a184'],['leer','Leer','ded4c5'],['textiel','Textiel','916878']],
+   kleur:[['donker','Donker','363742'],['neutraal','Neutraal','d3be9c'],['blauw','Blauw','537eaf'],['kleuraccent','Kleuraccent','ac3f54']],
+   pasvorm:[['ruim','Ruim','9e7574'],['normaal','Normaal','ada59e'],['aansluitend','Aansluitend','687b8f']],
+   profiel:[['laag','Laag','777a97'],['hoog','Hoog','9e8d70']],
+   zool:[['zacht','Zacht','b5a79a'],['stevig','Stevig','584d48'],['neutraal','Neutraal','b58365']]
+  };
+  function register(group,[value,label,hex],x,z,y=1.04){
+   exhibit('kamer3-'+group+'-'+value,label,3,x,y,z,{[group]:value},3);
+   return paint(hex,.75);
+  }
+  names.kleding.forEach((spec,i)=>{
+   const x=.53+i*.57,z=.48,tone=register('kleding',spec,x,z);
+   for(let j=0;j<3;j++)box(x,1.037+j*.022,z-j*.011,.41-j*.032,.026,.41-j*.018,tone);
+   card(spec[1],'Kledingstof',x,.79);
+  });
+  names.stijl.forEach((spec,i)=>{
+   const x=3.16+i*.51,z=.46,tone=register('stijl',spec,x,z,1.11);
+   box(x,1.07,z,.35,.095,.35,tone);
+   box(x,1.122,z+.025,.20,.012,.042,gold);
+   card(spec[1],'Stijl',x,.79);
+  });
+  names.sneaker.forEach((spec,i)=>{
+   const x=.40,z=1.13+i*.50,tone=register('sneaker',spec,x,z,1.12);
+   ellipsoid(x,1.04,z,.25,.071,.32,paint('e2d9cf',.47));
+   ellipsoid(x,1.108,z,.203,.127,.292,tone);
+   ellipsoid(x,1.156,z-.04,.119,.046,.128,dark);
+   card(spec[1],'Sneakermateriaal',.735,z,Math.PI/2);
+  });
+  names.kleur.forEach((spec,i)=>{
+   const x=.4,z=3.27+i*.42,tone=register('kleur',spec,x,z);
+   box(x,1.035,z,.39,.045,.30,tone);
+   box(x,1.061,z,.32,.01,.23,tone);
+   card(spec[1],'Kleur',.735,z,Math.PI/2);
+  });
+  [...names.pasvorm,...names.profiel].forEach((spec,i)=>{
+   const group=i<3?'pasvorm':'profiel',x=4.79,z=.49+i*.35,tone=register(group,spec,x,z,1.09);
+   if(i<3)box(x,1.066,z,.39-i*.045,.095,.27,tone);
+   else{
+    ellipsoid(x,1.043,z,.30,.05,.22,paint('d9d3c7',.47));
+    ellipsoid(x,1.10+(i===4?.063:0),z,.27,i===4?.218:.100,.18,tone);
+   }
+   card(spec[1],i<3?'Kledingpasvorm':'Sneakermodel',4.447,z,-Math.PI/2);
+  });
+  names.zool.forEach((spec,i)=>{
+   const x=4.79,z=2.37+i*.38,tone=register('zool',spec,x,z);
+   ellipsoid(x,1.032,z,.39,.046,.16,tone);
+   for(let j=0;j<4;j++)box(x-.126+j*.085,1.057,z,.021,.013,.105,tone);
+   card(spec[1],'Zoolgevoel',4.447,z,-Math.PI/2);
+  });
+  sign(2.20,2.25,4.902,1.39,.26,(ctx,w,h)=>caption(ctx,w,h,'02  BODYSCAN','TERUG'),Math.PI);
+  sign(5.117,2.25,4.17,1.25,.25,(ctx,w,h)=>caption(ctx,w,h,'04  JOUW SELECTIE','VOLG DE RODE LIJN'),-Math.PI/2);
+ }
+function buildRoomFour(){
+ const trim=paint('3b424d',.5),charcoal=paint('282c34',.64),black=paint('171a22',.52);
+ const floor=paint('363b45',.82,1),blue=paint('7acdf6',0,0,.91),white=paint('eae3d9',.4),marble=paint('686975',.68);
+ const entrance=5.66,spawnZ=4.18;
+ function wall(x,z,w,d,m=charcoal){box(x,1.42,z,w,2.84,d,m,0,true);}
+ box(6.6,-.075,2.5,2.8,.15,5,floor);
+ box(6.6,2.91,2.5,2.8,.14,5,black);
+ wall(6.6,0,2.8,.15);wall(5.2,1.775,.15,3.55);wall(5.2,4.875,.15,.25);
+ wall(8,.72,.15,1.44);wall(8,3.89,.15,2.22);
+ box(5.28,2.68,4.06,.036,.048,1.12,blue);
+ sign(5.287,2.51,4.12,1.02,.23,(ctx,w,h)=>caption(ctx,w,h,'03  VOORKEUREN','Pas je voorkeuren aan'),Math.PI/2);
+ function caption(ctx,w,h,title,small){
+  ctx.fillStyle='#1d2534';ctx.fillRect(0,0,w,h);
+  ctx.fillStyle='#77bcdf';ctx.fillRect(35,78,12,360);
+  ctx.font='bold 106px system-ui';ctx.fillStyle='#f1f8ff';ctx.fillText(title,84,232,875);
+  ctx.font='52px system-ui';ctx.fillStyle='#b8d5e7';ctx.fillText(small,87,356,865);
+ }
+ sign(6.6,2.49,.11,2.54,.56,(ctx,w,h)=>caption(ctx,w,h,'04  JOUW SELECTIE','KLEDING EN SNEAKERS OP BASIS VAN JOUW VOORKEUREN'));
+ box(6.60,.43,.65,2.37,.86,.72,black,0,true);
+ box(6.60,.871,.65,2.38,.043,.74,marble);
+ box(6.60,.76,1.02,2.28,.02,.025,blue);
+ for(let i=0;i<3;i++){
+  const x=5.91+i*.69;
+  box(x,1.478,.31,.61,1.00,.127,black);
+  box(x,1.478,.379,.573,.961,.017,trim);
+  screenPainters.push(sign(x,1.478,.394,.547,.930,(ctx,w,h)=>{
+   const item=selection.items[i];
+   ctx.fillStyle='#192940';ctx.fillRect(0,0,w,h);
+   ctx.fillStyle='#8cd8ff';ctx.fillRect(0,0,w,8);
+   ctx.font='68px system-ui';ctx.fillText(['BOVENKLEDING','BROEK','SNEAKERS'][i],74,70,880);
+   ctx.save();ctx.translate(w*.50,h*.36);ctx.scale(3.38,1.08);
+   choiceArt(ctx,item,0,0,1,selection.palette,profile);
+   ctx.restore();
+   ctx.fillStyle='#f1f8ff';ctx.font='bold 80px system-ui';ctx.fillText(item.label,72,329,880);
+   const detail=item.details.length?item.details:['Voorbeeldsuggestie'];
+   ctx.font='58px system-ui';ctx.fillStyle='#c1d9eb';
+   for(let j=0;j<detail.length;j++){
+    const isRight=j%2===1;
+    ctx.fillText(detail[j],isRight?516:72,401+Math.floor(j/2)*63,420);
+   }
+  }));
+  Object.assign(exhibit('advies-'+i,'Suggestie',4,x,1.48,.41),{kind:'result',index:i});
+ }
+ for(let i=0;i<3;i++){
+  const x=6.15+i*.43;
+  box(x,.24,3.55,.405,.48,.51,black,0,true);
+  box(x,.49,3.55,.388,.043,.49,marble);
+ }
+ box(6.6,2.73,1.04,2.30,.060,.094,trim);
+ box(6.6,2.69,1.04,2.19,.019,.045,white);
+ box(6.6,2.77,3.22,2.19,.041,.070,trim);
+ box(6.6,2.742,3.22,2.01,.018,.036,blue);
+
+}
+
+ const returnHall={x0:8,x1:10.47,z0:1.44,z1:2.78,trigger:9.94};
+ function makeReturnHall(){
+  const hall=paint('2d3340',.65),door=paint('202731',.55),led=paint('97d7ef',0,0,.92);
+  const midX=(returnHall.x0+returnHall.x1)/2,midZ=(returnHall.z0+returnHall.z1)/2;
+  const length=returnHall.x1-returnHall.x0,width=returnHall.z1-returnHall.z0;
+  box(midX,-.075,midZ,length,.15,width,paint('3b4651',.84,1));
+  box(midX,2.77,midZ,length,.14,width,door);
+  for(const z of [returnHall.z0,returnHall.z1]){
+   box(midX,1.35,z,length,2.70,.11,hall,0,true);
+   box(midX,.12,z,length,.029,.035,led);
+  }
+  box(returnHall.x1,1.35,midZ,.115,2.70,width,hall,0,true);
+  box(returnHall.x1-.078,1.13,midZ,.065,2.18,.88,door);
+  box(returnHall.x1-.12,1.15,midZ,.020,1.96,.79,led,0,false);
+  box(returnHall.x1-.132,1.15,midZ,.018,1.87,.69,door,0,false);
+  box(midX,2.67,midZ,length-.41,.037,.06,led);
+  box(8.09,2.47,midZ,.14,.31,width,door);
+  sign(8.006,2.47,midZ,1.22,.29,(ctx,w,h)=>caption(ctx,w,h,'TERUG NAAR ENTREE','LOOP DOOR'),-Math.PI/2);
+  sign(returnHall.x1-.142,1.37,midZ,.64,.34,(ctx,w,h)=>caption(ctx,w,h,'ENTREE','RETOUR'),-Math.PI/2);
+  for(const x of [8.44,9.12,9.73]){
+   box(x,.008,midZ,.24,.013,.046,led);
+   box(x+.103,.008,midZ-.049,.14,.013,.046,led,-.64);
+   box(x+.103,.008,midZ+.049,.14,.013,.046,led,.64);
+  }
+ }
+ makeReturnHall();
+ const routePoints=[[5.965,9.85],[5.965,8.83],[2.20,8.83],[2.20,4.15],[5.62,4.15],[5.62,1.69]];
+ const routeTone=paint('bb3548',.52,0,.24);
+ function routeSegment(a,b){
+  const [x,z]=a,[u,v]=b;
+  box((x+u)/2,.009,(z+v)/2,Math.hypot(u-x,v-z),.014,.072,routeTone,-Math.atan2(v-z,u-x));
+ }
+ for(let i=1;i<routePoints.length;i++)routeSegment(routePoints[i-1],routePoints[i]);
+ for(const [x,z,dx,dz] of [[3.5,8.83,-1,0],[2.2,5.8,0,-1],[4.66,4.15,1,0],[5.62,2.4,0,-1]]){
+  routeSegment([x,z],[x-dx*.20-dz*.12,z-dz*.20+dx*.12]);
+  routeSegment([x,z],[x-dx*.20+dz*.12,z-dz*.20-dx*.12]);
+ }
+ const outer=paint('302b30',.56);
+ box(0,1.42,2.5,.15,2.84,5,outer,0,true);
+ box(2.6,1.42,0,5.2,2.84,.15,outer,0,true);
+ const entrance=5.965;
+ buildRoomOne();buildRoomTwo();buildRoomThree();buildRoomFour();
+ function upload(data){
+  const buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);
+  return [buffer,data.length/15];
+ }
+ const structure=upload(opaque);
+ for(const object of [...decals,...glass])object.mesh=upload(object.data);
+ function draw([buffer,count]){
+  gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+  for(const [location,size,offset] of layout){
+   gl.enableVertexAttribArray(location);gl.vertexAttribPointer(location,size,gl.FLOAT,false,60,offset);
+  }
+  gl.drawArrays(gl.TRIANGLES,0,count);
+ }
+ const start=document.querySelector('#start'), aim=document.querySelector('#aim');
+ const location=document.querySelector('#location');
+ const keys=new Set(), movementKeys=new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight']);
+ let active=false, x=entrance,z=13.12,yaw=0,pitch=.035,needRender=true,drag=null,region='';
+ function reset(){x=entrance;z=13.12;yaw=0;pitch=.035;keys.clear();needRender=true;}
+ const radius=.20;
+ let returnTimer;
+ function reachable(nextX,nextZ){
+  if(nextZ<.16||nextZ>15.31||nextX<.16)return false;
+  if(nextZ>=9.875&&nextX>10.38)return false;
+  if(nextZ<9.875&&nextX>7.84&&(nextX>returnHall.x1||nextZ<returnHall.z0+radius||nextZ>returnHall.z1-radius))return false;
+  if(nextZ>=9.875&&nextX<1.53)return false;
+  for(const [x0,x1,z0,z1] of solids){
+   const dx=nextX-Math.max(x0,Math.min(x1,nextX)),dz=nextZ-Math.max(z0,Math.min(z1,nextZ));
+   if(dx*dx+dz*dz<radius*radius)return false;
+  }
+  return true;
+ }
+ function motion(dt){
+  const longitudinal=Number(keys.has('KeyW')||keys.has('ArrowUp'))-Number(keys.has('KeyS')||keys.has('ArrowDown'));
+  const sideways=Number(keys.has('KeyD')||keys.has('ArrowRight'))-Number(keys.has('KeyA')||keys.has('ArrowLeft'));
+  if(!active||guide.open||likesPanel.open||scanPanel.open||selectionPanel.open||(!longitudinal&&!sideways))return;
+  const speed=2.15*dt/Math.hypot(longitudinal,sideways);
+  const dx=(longitudinal*Math.sin(yaw)+sideways*Math.cos(yaw))*speed;
+  const dz=(-longitudinal*Math.cos(yaw)+sideways*Math.sin(yaw))*speed;
+  if(reachable(x+dx,z))x+=dx;
+  if(reachable(x,z+dz))z+=dz;
+  if(x>=returnHall.trigger&&z>returnHall.z0&&z<returnHall.z1){
+   reset();
+   const toast=document.querySelector('#return-toast');
+   toast.hidden=false;
+   clearTimeout(returnTimer);
+   returnTimer=setTimeout(()=>{toast.hidden=true;},2600);
+  }
+  needRender=true;
+ }
+ function render(){
+  const density=Math.min(1.7,devicePixelRatio||1);
+  const width=Math.max(1,Math.round(view.clientWidth*density)),height=Math.max(1,Math.round(view.clientHeight*density));
+  if(view.width!==width||view.height!==height){view.width=width;view.height=height;}
+  gl.viewport(0,0,view.width,view.height);
+  gl.clearColor(.07,.08,.10,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  const a=Math.sin(yaw),b=Math.cos(yaw),s=Math.sin(pitch),c=Math.cos(pitch);
+  const aspect=view.width/view.height, focal=1/Math.tan(Math.PI/5.5);
+  gl.uniform3f(uniforms.eye,x,1.63,z);gl.uniform3f(uniforms.right,b,0,a);
+  gl.uniform3f(uniforms.up,-a*s,c,b*s);gl.uniform3f(uniforms.forward,a*c,s,-b*c);
+  gl.uniform2f(uniforms.lens,Math.min(focal/aspect,2.1),focal);
+  gl.enable(gl.DEPTH_TEST);gl.disable(gl.BLEND);
+  gl.uniform1f(uniforms.useDecal,0);draw(structure);
+  gl.uniform1f(uniforms.useDecal,1);gl.uniform1i(uniforms.decal,0);
+  gl.activeTexture(gl.TEXTURE0);
+  for(const {texture,mesh} of decals){gl.bindTexture(gl.TEXTURE_2D,texture);draw(mesh);}
+  gl.uniform1f(uniforms.useDecal,0);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+  gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);gl.frontFace(gl.CCW);
+  const distance=({center:[a,b,c]})=>(a-x)**2+(b-1.63)**2+(c-z)**2;
+  gl.depthMask(false);for(const {mesh} of glass.sort((a,b)=>distance(b)-distance(a)))draw(mesh);gl.depthMask(true);
+  gl.disable(gl.CULL_FACE);
+  updateTarget();
+  view.dataset.ready='true';
+ }
+ function look(dx,dy){
+  yaw+=dx*.0026;pitch=Math.max(-1.26,Math.min(1.26,pitch-dy*.0026));needRender=true;
+ }
+ function lockMouse(){
+  if(!matchMedia('(pointer:coarse)').matches){
+   try{view.requestPointerLock?.()?.catch(()=>{});}catch{}
+  }
+ }
+ document.querySelector('#enter').addEventListener('click',()=>{
+  active=true;start.hidden=true;aim.hidden=false;view.focus();needRender=true;lockMouse();
+ });
+ const guide=document.querySelector('#museum-guide');
+ const catalog=document.querySelector('#museum-catalog');
+ function addEntry(title,description,source,meta){
+  const card=document.createElement('article');
+  const label=document.createElement('p');label.className='museum-meta';label.textContent=meta;
+  const heading=document.createElement('h3');heading.textContent=title;
+  const body=document.createElement('p');body.textContent=description;
+  const citation=document.createElement('a');citation.href=source;citation.target='_blank';citation.rel='noopener noreferrer';citation.textContent='Bron bekijken';
+  card.append(label,heading,body,citation);catalog.append(card);
+ }
+ function showGuide(tab){
+  catalog.replaceChildren();
+  document.querySelectorAll('[data-museum-tab]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.museumTab===tab)));
+  if(tab==='timeline')museumHistory.timeline.forEach(([year,title,body,source])=>addEntry(title,body,source,year));
+  else museumHistory.shoes.forEach(shoe=>addEntry(shoe.title,shoe.detail,shoe.source,shoe.year+' · '+shoe.short));
+ }
+ document.querySelectorAll('[data-museum-tab]').forEach(button=>button.addEventListener('click',()=>showGuide(button.dataset.museumTab)));
+ document.querySelector('#museum-open').addEventListener('click',()=>{
+  keys.clear();if(document.pointerLockElement===view)document.exitPointerLock();
+  showGuide('sneakers');guide.showModal();
+ });
+ guide.addEventListener('close',()=>{keys.clear();if(active)view.focus();});
+ const likeButton=document.querySelector('#like-target');
+ const likesButton=document.querySelector('#likes-button');
+ const selectionButton=document.querySelector('#selection-button');
+ const scanPanel=document.querySelector('#scan-panel'),likesPanel=document.querySelector('#likes-panel'),selectionPanel=document.querySelector('#selection-panel');
+ function currentRoom(x,z){
+  if(z>=9.875)return 0;
+  if(x>=8&&z>returnHall.z0&&z<returnHall.z1)return 5;
+  if(z>=5)return x>=4.31?1:2;
+  return x<=5.2?3:4;
+ }
+ const currentLabel=['Winkelstraat · Entree','Kamer 1 · Historie & stijl','Kamer 2 · Bodyscan','Kamer 3 · Materiaal, stijl & kleur','Kamer 4 · Jouw selectie','Retourgang · Entree'];
+ function targetFromView(room){
+  if(!active)return null;
+  const forward=[Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch)];
+  let winner=null,rank=Infinity;
+  for(const item of exhibits){
+   if(item.room!==room)continue;
+   const dx=item.x-x,dy=item.y-1.63,dz=item.z-z;
+   const distance=Math.hypot(dx,dy,dz);
+   const along=dx*forward[0]+dy*forward[1]+dz*forward[2];
+   if(along<.05||distance>(item.kind==='scanner'?2.1:2.9))continue;
+   const offset=Math.sqrt(Math.max(0,distance**2-along**2));
+   const score=offset/(.255+along*.11)+(distance*.045);
+   if(score<1&&score<rank){winner=item;rank=score;}
+  }
+  return winner;
+ }
+ let hovered=null;
+ function updateTarget(){
+  const room=currentRoom(x,z);
+  if(currentLabel[room]!==region){region=currentLabel[room];location.textContent=region;}
+  selectionButton.hidden=room!==4;
+  document.querySelector('#museum-open').hidden=room!==1;
+  hovered=targetFromView(room);
+  likeButton.hidden=!hovered;
+  if(!hovered)return;
+  const liked=likes.has(hovered.id);
+  const title=hovered.kind==='result'?selection.items[hovered.index].label:hovered.title;
+  likeButton.textContent=hovered.kind==='scanner'?'E · Bodyscan '+hovered.number:'E · '+(liked?'♥':'♡')+' '+title;
+  likeButton.setAttribute('aria-pressed',String(liked));
+ }
+ function openPanel(panel){
+  keys.clear();
+  if(document.pointerLockElement===view)document.exitPointerLock();
+  if(!panel.open)panel.showModal();
+ }
+ function updateLikes(){
+  likesButton.textContent='♥ Mijn likes ('+likes.size+')';
+  refreshSelection();
+  needRender=true;
+ }
+ function row(element,tag,text){
+  const node=document.createElement(tag);node.textContent=text;element.append(node);return node;
+ }
+ function renderLikes(){
+  const items=document.querySelector('#like-items');items.replaceChildren();
+  if(!likes.size){row(items,'p','Richt op een item en druk op E om het te liken.');return;}
+  for(const [id,item] of likes){
+   const line=document.createElement('li');row(line,'span',item.title);
+   const remove=row(line,'button','Verwijder');remove.type='button';
+   remove.addEventListener('click',()=>{likes.delete(id);updateLikes();renderLikes();});
+   items.append(line);
+  }
+ }
+ function renderSelectionPanel(){
+  const result=document.querySelector('#unified-results');result.replaceChildren();
+  const preferenceList=document.querySelector('#selection-preferences');
+  preferenceList.replaceChildren();
+  for(const [key,value] of Object.entries(profile)){
+   const category=categories.find(entry=>entry.key===key);
+   if(category)row(preferenceList,'li',category.label+': '+named(key,value));
+  }
+  document.querySelector('#result-summary').textContent=Object.keys(profile).length
+   ?'Jouw voorkeuren zie je terug in de materialen, kleuren en modellen hieronder.'
+   :'Voorbeeldselectie. Like kleding, sneakers of materiaalstalen voor persoonlijke suggesties.';
+  for(const item of selection.items){
+   const card=document.createElement('article');
+   const art=document.createElement('canvas');art.width=230;art.height=154;art.setAttribute('aria-hidden','true');
+   choiceArt(art.getContext('2d'),item,115,77,.81,selection.palette,profile);
+   card.append(art);
+   row(card,'h3',item.label);row(card,'p',item.details.join(' · ')||'Voorbeeldsuggestie');
+   const used=[...new Set(item.keys.flatMap(key=>preferenceSources[key]||[]))];
+   if(used.length)row(card,'p','Gebaseerd op: '+used.join(' · ')).className='choice-reason';
+   result.append(card);
+  }
+  if(selection.inspiration)row(result,'p','Sneakerinspiratie: '+selection.inspiration);
+ }
+ function interact(){
+  if(!active||guide.open||likesPanel.open||scanPanel.open||selectionPanel.open||!hovered)return;
+  if(hovered.kind==='scanner'){
+   scanTaken=true;refreshSelection();needRender=true;openPanel(scanPanel);return;
+  }
+  if(likes.has(hovered.id))likes.delete(hovered.id);
+  else if(hovered.kind==='result'){
+   const item=selection.items[hovered.index];
+   const attributes=item.type==='shoe'?['sneaker','profiel','kleur','zool']:['stijl','kleding','pasvorm','kleur'];
+   const data=Object.fromEntries(attributes.flatMap(key=>[[key,profile[key]||fallbackProfile[key]]]));
+   likes.set(hovered.id,{...hovered,title:item.label,traits:data,weight:1});
+  }else likes.set(hovered.id,hovered);
+  updateLikes();updateTarget();
+ }
+ likeButton.addEventListener('click',interact);
+ likesButton.addEventListener('click',()=>{if(active){renderLikes();openPanel(likesPanel);}});
+ selectionButton.addEventListener('click',()=>{renderSelectionPanel();openPanel(selectionPanel);});
+ document.addEventListener('keydown',event=>{
+  if(event.code==='KeyE'&&!event.repeat&&active){event.preventDefault();interact();}
+ });
+ for(const panel of [likesPanel,scanPanel,selectionPanel]){
+  panel.addEventListener('close',()=>{keys.clear();if(active)view.focus();needRender=true;});
+ }
+ document.querySelector('#restart').addEventListener('click',()=>{reset();view.focus();});
+ document.addEventListener('keydown',event=>{
+  if(active&&!guide.open&&!likesPanel.open&&!scanPanel.open&&!selectionPanel.open&&movementKeys.has(event.code)){event.preventDefault();keys.add(event.code);}
+ });
+ document.addEventListener('keyup',event=>keys.delete(event.code));
+ window.addEventListener('blur',()=>keys.clear());
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)keys.clear();});
+ document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElement!==view)keys.clear();});
+ document.addEventListener('mousemove',event=>{if(document.pointerLockElement===view)look(event.movementX,event.movementY);});
+ view.addEventListener('pointerdown',event=>{
+  if(!active||document.pointerLockElement===view)return;
+  drag={id:event.pointerId,x:event.clientX,y:event.clientY,moved:false};view.setPointerCapture(event.pointerId);
+ });
+ view.addEventListener('pointermove',event=>{
+  if(drag?.id!==event.pointerId)return;
+  const dx=event.clientX-drag.x,dy=event.clientY-drag.y;look(dx,dy);
+  drag={id:event.pointerId,x:event.clientX,y:event.clientY,moved:drag.moved||Math.abs(dx)+Math.abs(dy)>0};
+ });
+ view.addEventListener('pointerup',event=>{
+  if(drag?.id!==event.pointerId)return;
+  if(!drag.moved&&event.pointerType==='mouse')lockMouse();
+  drag=null;
+ });
+ view.addEventListener('pointercancel',()=>{drag=null;});
+ for(const button of document.querySelectorAll('[data-move]')){
+  button.addEventListener('pointerdown',event=>{
+   event.preventDefault();button.setPointerCapture(event.pointerId);keys.add(button.dataset.move);
+  });
+  for(const type of ['pointerup','pointercancel','lostpointercapture'])button.addEventListener(type,()=>keys.delete(button.dataset.move));
+ }
+ new ResizeObserver(()=>{needRender=true;}).observe(view);
+ let last=performance.now();
+ function frame(now){
+  motion(Math.min(.05,(now-last)/1000));last=now;
+  if(needRender){render();needRender=false;}
+  requestAnimationFrame(frame);
+ }
+ render();
+ requestAnimationFrame(frame);
+}
+</script></body></html>

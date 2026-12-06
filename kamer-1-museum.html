@@ -349,6 +349,50 @@ function buildWalkthrough(){
    ctx.font='52px system-ui';ctx.fillStyle='#e5ded2';ctx.fillText(shoe.short,42,395,930);
   },angle);
  });
+ function mannequin(x,z,rotation,look,label){
+  const c=Math.cos(rotation),s=Math.sin(rotation);
+  const local=(u,d)=>[x+u*c+d*s,z-u*s+d*c];
+  function shape(u,y,d,w,h,depth,tone,tilt=0){
+   const [px,pz]=local(u,d);
+   ellipsoid(px,y,pz,w,h,depth,tone,tilt,rotation);
+  }
+  function detail(u,y,d,w,h,depth,tone){
+   const [px,pz]=local(u,d);
+   box(px,y,pz,w,h,depth,tone,rotation);
+  }
+  const top=paint(look.top,.8),pants=paint(look.pants,.85),skin=paint('b9b4a9',.23);
+  const accent=paint(look.accent,.66), shoe=paint(look.shoe,.54);
+  detail(0,.085,0,.49,.17,.48,paint('1e2025',.58));
+  solids.push([x-.25,x+.25,z-.25,z+.25]);
+  detail(0,.176,0,.50,.024,.49,steel);
+  for(const k of [-1,1]){
+   const hip=.090*k, toe=.109*k, sleeve=.244*k;
+   shape(toe,.222,.056,.132,.075,.232,shoe);
+   shape(toe,.257,.038,.128,.09,.181,accent);
+   shape(toe,.441,-.017,look.wide?.174:.122,.385,.143,pants,k*.033);
+   shape(hip,.737,-.013,look.wide?.198:.165,.383,.169,pants,k*.053);
+   shape(sleeve,1.278,0,.121,.46,.136,top,k*.11);
+   shape(sleeve+k*.031,1.016,.005,.076,.117,.086,skin);
+   if(look.sport)detail(sleeve,1.27,.063,.029,.255,.016,accent);
+  }
+  shape(0,.898,-.013,.366,.24,.222,pants);
+  shape(0,1.298,0,look.wide?.431:.376,.521,.221,top);
+  shape(0,1.554,0,.115,.116,.119,skin);
+  shape(0,1.67,.008,.163,.226,.173,skin);
+  if(look.sport)detail(0,1.38,.115,.123,.064,.013,accent);
+  else detail(0,1.30,.114,.028,.245,.016,accent);
+  if(look.hood)shape(0,1.493,-.067,.257,.161,.148,top);
+  for(const u of [-.092,.092])detail(u,1.167,.098,.076,.034,.024,accent);
+  const [sx,sz]=local(0,.252);
+  sign(sx,.093,sz,.43,.115,(ctx,w,h)=>{
+   ctx.fillStyle='#24252a';ctx.fillRect(0,0,w,h);
+   ctx.font='bold 112px system-ui';ctx.fillStyle='#f0e2d3';ctx.fillText(label,56,305,910);
+  },rotation);
+ }
+ mannequin(4.73,6.36,Math.PI/2,{top:'616b4e',pants:'a69177',accent:'393b2f',shoe:'cfc3aa',wide:true,hood:true},'Streetwear');
+ mannequin(4.73,7.14,Math.PI/2,{top:'ad2638',pants:'272d3d',accent:'e8ddd0',shoe:'dbd6d1',sport:true},'Sportswear');
+ mannequin(4.73,7.92,Math.PI/2,{top:'917799',pants:'47566a',accent:'e0cba3',shoe:'e7d2ab'},'Retro');
+ mannequin(7.46,9.37,-Math.PI/2,{top:'c9b89f',pants:'3c3b39',accent:'887761',shoe:'eeebe5'},'Casual');
  function upload(data){
   const buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
   gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);
