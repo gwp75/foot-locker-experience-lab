@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Foot Locker | Historie &amp; stijl</title>
+<style>
+*{box-sizing:border-box}html,body{height:100%;margin:0;overflow:hidden}body{background:#121519;color:#f8f6f2;font:15px system-ui}canvas{display:block;width:100%;height:100%;touch-action:none}button,a{font:inherit;color:inherit}button{cursor:pointer}button:focus-visible,a:focus-visible{outline:2px solid #fff;outline-offset:3px}
+#hud{position:absolute;inset:0;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;padding:clamp(12px,3vw,34px)}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.location{background:#15171ce8;border:1px solid #f8f6f237;padding:9px 13px;border-radius:4px;font-weight:650}.controls{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;pointer-events:auto}.controls>*{background:#15171ceb;border:1px solid #f8f6f250;text-decoration:none;padding:8px 11px;border-radius:4px}
+#aim{position:absolute;top:50%;left:50%;width:5px;height:5px;transform:translate(-50%,-50%);border-radius:100%;background:#fff;box-shadow:0 0 4px #000b}
+#start{position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(90deg,#0e1114c2,#0e111444);padding:20px}#start[hidden],#aim[hidden]{display:none}
+.card{background:#14171cef;border:1px solid #ddd6c866;border-top:3px solid #e14448;padding:24px clamp(20px,4vw,36px);width:min(440px,100%);box-shadow:0 14px 40px #0008}
+h1{font-size:clamp(27px,5vw,43px);line-height:1.04;margin:0 0 10px}p{line-height:1.5;margin:0 0 16px;color:#ddd9d2}.primary{background:#ed444c;color:#180a0a;border:0;border-radius:4px;padding:12px 19px;font-weight:750}.hint{align-self:center;background:#15171cdb;padding:8px 12px;border-radius:4px;text-align:center;color:#ebe6e0;font-size:.81rem}
+#move{display:none;pointer-events:auto;align-self:flex-start;grid-template-columns:repeat(3,44px);gap:5px}#move button{height:44px;background:#171b23df;border:1px solid #eee6;border-radius:6px;touch-action:none}#move button:first-child{grid-column:2}#move button:nth-child(2){grid-column:1}
+.touch-help{display:none}@media(pointer:coarse){#move{display:grid}.hint,.desktop-help{display:none}.touch-help{display:block}}@media(max-width:450px){.top{gap:4px}.controls>*{padding:7px}.location{font-size:12px}}
+</style></head>
+<body><canvas id="view" aria-label="Driedimensionale rondleiding door kamer 1" tabindex="0"></canvas>
+<div id="hud"><div class="top"><div class="location" id="location" aria-live="polite">Winkelstraat · Entree</div><div class="controls"><button id="restart">Terug naar entree</button><a href="./">Plattegrond</a></div></div><div id="aim" hidden></div><div class="hint">WASD om te lopen · Muis om rond te kijken · Esc om de muis los te maken</div><div id="move" aria-label="Loopknoppen"><button data-move="KeyW" aria-label="Vooruit">↑</button><button data-move="KeyA" aria-label="Links">←</button><button data-move="KeyS" aria-label="Achteruit">↓</button><button data-move="KeyD" aria-label="Rechts">→</button></div></div>
+<div id="start"><div class="card"><h1>Historie &amp; stijl</h1><p class="desktop-help">Loop vanaf de rode loper kamer 1 binnen. Gebruik WASD om te lopen en kijk rond met je muis.</p><p class="touch-help">Loop met de pijltjes en sleep over het beeld om rond te kijken.</p><p id="error" hidden>Deze browser kan het 3D-model niet weergeven. <a href="./">Open de plattegrond</a>.</p><button class="primary" id="enter">Begin de rondleiding</button></div></div>
+<script>
+"use strict";
+const view=document.querySelector('#view');
+const gl=view.getContext('webgl',{antialias:true});
+if(!gl){document.querySelector('#error').hidden=false;document.querySelector('#enter').hidden=true;}
+else { try{buildWalkthrough();}catch(error){console.error(error);document.querySelector("#error").hidden=false;document.querySelector("#enter").hidden=true;} }
+function buildWalkthrough(){
+ const program=gl.createProgram();
+ function compile(type,source){
+  const shader=gl.createShader(type);
+  gl.shaderSource(shader,source);gl.compileShader(shader);
+  if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(shader));
+  gl.attachShader(program,shader);
+ }
+ compile(gl.VERTEX_SHADER,`attribute vec3 p,n;attribute vec4 color;attribute vec2 uv;attribute vec3 surface;
+ uniform mediump vec3 eye;uniform vec3 right,up,forward;uniform vec2 lens;
+ varying vec3 world,normal,material;varying vec4 tint;varying vec2 tex;
+ void main(){
+  vec3 d=p-eye;float z=dot(d,forward);
+  gl_Position=vec4(dot(d,right)*lens.x,dot(d,up)*lens.y,1.003*z-.10015,z);
+  world=p;normal=n;tint=color;tex=uv;material=surface;
+ }`);
+ compile(gl.FRAGMENT_SHADER,`precision mediump float;
+ uniform vec3 eye;uniform sampler2D decal;uniform float useDecal;
+ varying vec3 world,normal,material;varying vec4 tint;varying vec2 tex;
+ float hash(vec2 p){return fract(sin(dot(mod(p,113.),vec2(12.9898,78.233)))*4375.18);}
+ vec3 lamp(vec3 position,vec3 tone,vec3 n,float power){
+  vec3 d=position-world;float r=dot(d,d);
+  float diffuse=max(dot(n,normalize(d)),0.);
+  return tone*power*(.16+.84*diffuse)/(1.+r*.66);
+ }
+ void main(){
+  vec4 base=tint;if(useDecal>.5){base*=texture2D(decal,tex);if(base.a<.05)discard;}
+  vec3 n=normalize(normal);
+  vec2 grain=abs(n.y)>.48?world.xz:(abs(n.z)>.48?world.xy:world.zy);
+  float gr=hash(floor(grain*108.));float coarse=hash(floor(grain*9.));
+  float detail=1.+(gr-.5)*material.x*.22+(coarse-.5)*material.x*.13;
+  if(material.y>.5){
+   vec2 grid=fract(world.xz*1.67);
+   float seam=smoothstep(.002,.014,min(min(grid.x,1.-grid.x),min(grid.y,1.-grid.y)));
+   detail*=mix(.68,1.,seam);
+  }
+  vec3 warm=vec3(1.,.83,.67);
+  float outside=smoothstep(9.68,10.45,world.z);
+  vec3 light=mix(vec3(.32,.33,.36),vec3(.69,.73,.80),outside);
+  light+=lamp(vec3(6.10,2.7,5.75),warm,n,1.8);
+  light+=lamp(vec3(6.55,2.66,7.36),warm,n,1.14);
+  light+=lamp(vec3(5.1,2.69,8.85),vec3(.77,.85,1.),n,.86);
+  light+=lamp(vec3(6.,3.2,11.3),vec3(1.,.92,.8),n,.80);
+  vec3 facing=normalize(eye-world);
+  float edge=pow(1.-abs(dot(n,facing)),3.);
+  vec3 painted=base.rgb*detail*light;
+  painted=mix(painted,base.rgb,clamp(material.z,0.,1.));
+  if(base.a<.7&&useDecal<.5)painted+=vec3(.20,.29,.34)*edge;
+  gl_FragColor=vec4(painted,base.a);
+ }`);
+ gl.linkProgram(program);
+ if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
+ gl.useProgram(program);
+ const uniforms=Object.fromEntries(['eye','right','up','forward','lens','decal','useDecal'].map(name=>[name,gl.getUniformLocation(program,name)]));
+ const layout=[['p',3,0],['n',3,12],['color',4,24],['uv',2,40],['surface',3,48]].map(([name,size,offset])=>[gl.getAttribLocation(program,name),size,offset]);
+ const opaque=[],glass=[],decals=[],solids=[];
+ const textures=[];
+ const color=(hex,alpha=1)=>hex.match(/[0-9a-f]{2}/gi).map(v=>parseInt(v,16)/255).concat(alpha);
+ const paint=(hex,grain=.4,tile=0,emit=0,alpha=1)=>({rgb:color(hex,alpha),grain,tile,emit});
+ function vert(dest,p,n,m,uv=[0,0]){dest.push(...p,...n,...m.rgb,...uv,m.grain,m.tile,m.emit);}
+ const squareUV=[[0,0],[1,0],[1,1],[0,1]];
+ function quad(dest,ps,n,m){
+  for(const i of [0,1,2,0,2,3])vert(dest,ps[i],n,m,squareUV[i]);
+ }
+ const points=[[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]];
+ const faces=[[[1,0,0],[1,2,6,5]],[[-1,0,0],[4,7,3,0]],[[0,1,0],[3,7,6,2]],[[0,-1,0],[4,0,1,5]],[[0,0,1],[5,6,7,4]],[[0,0,-1],[0,3,2,1]]];
+ function box(x,y,z,w,h,d,m,rot=0,solid=false){
+  const dest=m.rgb[3]<1?[]:opaque;
+  const c=Math.cos(rot),s=Math.sin(rot);
+  const corners=points.map(([a,b,e])=>[x+a*w*c/2+e*d*s/2,y+b*h/2,z-a*w*s/2+e*d*c/2]);
+  for(const [[a,b,e],ids] of faces)quad(dest,ids.map(i=>corners[i]),[a*c+e*s,b,-a*s+e*c],m);
+  if(dest!==opaque)glass.push({center:[x,y,z],data:dest});
+  if(solid)solids.push([x-w/2,x+w/2,z-d/2,z+d/2]);
+ }
+ function ellipsoid(x,y,z,w,h,d,m,tilt=0,rotation=0){
+  const c=Math.cos(tilt),s=Math.sin(tilt),a=Math.cos(rotation),b=Math.sin(rotation);
+  function rotate(i,j,k){const v=i*c-j*s;return [a*v+b*k,i*s+j*c,-b*v+a*k];}
+  function point(lat,lon){
+   const u=Math.cos(lat)*Math.cos(lon),v=Math.sin(lat),t=Math.cos(lat)*Math.sin(lon);
+   const vtx=rotate(w*u/2,h*v/2,d*t/2),n=rotate(u/w,v/h,t/d),norm=Math.hypot(...n);
+   return [[x+vtx[0],y+vtx[1],z+vtx[2]],n.map(value=>value/norm)];
+  }
+  for(let i=0;i<8;i++)for(let j=0;j<12;j++){
+   const lat0=(i/8-.5)*Math.PI,lat1=((i+1)/8-.5)*Math.PI;
+   const lon0=j/6*Math.PI,lon1=(j+1)/6*Math.PI;
+   for(const [lat,lon] of [[lat0,lon0],[lat1,lon0],[lat1,lon1],[lat0,lon0],[lat1,lon1],[lat0,lon1]]){
+    const [p,n]=point(lat,lon);vert(opaque,p,n,m);
+   }
+  }
+ }
+ function sign(x,y,z,w,h,draw){
+  const surface=document.createElement('canvas');surface.width=1024;surface.height=512;
+  draw(surface.getContext('2d'),1024,512);
+  const texture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,texture);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,surface);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+  gl.generateMipmap(gl.TEXTURE_2D);
+  textures.push(texture);
+  const mesh=[];
+  quad(mesh,[[x-w/2,y-h/2,z],[x+w/2,y-h/2,z],[x+w/2,y+h/2,z],[x-w/2,y+h/2,z]],[0,0,1],paint('ffffff',0,0,.72));
+  decals.push({texture,data:mesh});
+ }
+ const charcoal=paint('282a2d',.6),black=paint('17191c',.45),metal=paint('444a50',.37),silver=paint('888d94',.32);
+ const roomFloor=paint('373636',.85,1),mallFloor=paint('a39b8d',.85,1),warm=paint('ffdfaa',0,0,1);
+ const red=paint('a9182b',1),redEdge=paint('641622',.8),white=paint('e1d8ce',.35);
+ const glazing=paint('7c9fb4',0,0,.7,.13), darkFabric=paint('292a27',.9);
+ function wall(x,z,w,d,m=charcoal){box(x,1.42,z,w,2.84,d,m,0,true);}
+ box(6.155,-.075,7.44,3.69,.15,4.87,roomFloor);
+ box(6.155,2.91,7.44,3.70,.14,4.87,paint('222325',.65));
+ box(5.96,-.09,12.76,9.2,.18,5.78,mallFloor);
+ box(5.96,3.47,12.45,9.2,.13,5.55,paint('a19b8e',.32));
+ wall(6.155,5.03,3.69,.14);
+ wall(8.01,7.44,.14,4.86);
+ wall(4.31,6.65,.14,3.27);
+ wall(4.31,9.63,.14,.51);
+ wall(4.31,8.83,.13,1.1,black);
+ for(let i=0;i<13;i++)box(4.39,1.36,8.33+i*.084,.047,2.67,.031,darkFabric);
+ for(const x of [4.42,7.9])box(x,.047,7.4,.035,.092,4.65,black);
+ for(const side of [[2.6,3.22],[9.94,3.84]])wall(side[0],9.875,side[1],.22,paint('292b2e',.75));
+ box(6.16,2.64,9.89,3.71,.46,.24,black);
+ const storefront=[[4.32,5.25],[6.68,7.99]];
+ for(const [a,b] of storefront){
+  const mid=(a+b)/2;
+  box(mid,1.24,9.875,b-a,2.39,.035,glazing,0,true);
+  box(mid,.06,9.875,b-a,.095,.105,metal);
+  box(mid,2.44,9.875,b-a,.081,.105,metal);
+  for(const x of [a,mid,b])box(x,1.24,9.875,.041,2.4,.078,metal);
+ }
+ const entrance=5.965;
+ box(entrance,.012,9.875,1.43,.018,.12,silver);
+ for(const [x,a] of [[5.34,-1.30],[6.59,1.30]]){
+  box(x,1.15,10.17,.65,2.24,.037,glazing,a);
+  for(const y of [.04,2.27])box(x,y,10.17,.66,.05,.058,metal,a);
+  for(const dx of [-.32,.32])box(x+dx*Math.cos(a),1.15,10.17-dx*Math.sin(a),.04,2.23,.055,metal,a);
+ }
+ box(entrance,.010,11.67,1.62,.023,3.46,red);
+ for(const x of [5.18,6.75])box(x,.024,11.67,.032,.006,3.46,redEdge);
+ for(let i=0;i<3;i++){
+  const z=10.63+i*1.52;
+  box(6.0,3.39,z,4.4,.065,.085,metal);
+  box(6.0,3.345,z,3.82,.024,.044,paint('f3e8d5',0,0,1));
+ }
+ wall(1.38,12.55,.14,5.4,paint('898276',.6));
+ wall(10.55,12.55,.14,5.4,paint('898276',.6));
+ wall(5.96,15.57,9.2,.14,paint('777269',.6));
+ for(const x of [2.4,9.58]){
+  box(x,1.45,10.04,.84,2.88,.5,paint('776c62',.62),0,true);
+  box(x,1.43,10.31,.026,2.47,.026,warm);
+  box(x,.24,12.9,1.32,.48,.54,paint('514940'),0,true);
+  box(x,.49,12.9,1.33,.06,.55,paint('62544a'));
+ }
+ function plate(ctx,width,height,title,subtitle,accent='e54b52'){
+  ctx.clearRect(0,0,width,height);
+  ctx.fillStyle='#'+accent;ctx.fillRect(22,140,9,216);
+  ctx.fillStyle='#f7f3e9';ctx.font='bold 83px system-ui';ctx.fillText(title,68,263,930);
+  ctx.fillStyle='#d9cfc5';ctx.font='32px system-ui';ctx.fillText(subtitle,72,329,900);
+ }
+ sign(6.16,2.65,10.022,3.43,.87,(ctx,w,h)=>plate(ctx,w,h,'FOOT LOCKER','EXPERIENCE LAB'));
+ sign(6.16,2.63,5.112,3.38,.66,(ctx,w,h)=>plate(ctx,w,h,'HISTORIE & STIJL','SNEAKERS  /  STREETWEAR  /  SPORTSWEAR'));
+ box(6.16,2.74,5.92,3.25,.04,.05,metal);
+ for(const x of [4.9,5.72,6.55,7.37]){
+  box(x,2.67,5.92,.1,.13,.115,black);
+  box(x,2.61,5.92,.075,.025,.082,warm);
+ }
+ for(const z of [7.03,8.61]){
+  box(6.21,2.79,z,2.55,.035,.075,metal);
+  box(6.21,2.765,z,2.17,.015,.033,warm);
+ }
+ function picture(ctx,w,h,variant,caption){
+  ctx.fillStyle='#201f22';ctx.fillRect(0,0,w,h);
+  const grad=ctx.createLinearGradient(0,0,w,h);
+  grad.addColorStop(0,['#b6a394','#554e43','#d2bcb1','#5d6e74'][variant]);
+  grad.addColorStop(1,['#584745','#b9a593','#4c4148','#b9aba6'][variant]);
+  ctx.fillStyle=grad;ctx.fillRect(14,14,w-28,368);
+  for(let i=0;i<65;i++){
+   const x=(i*347+97*variant)%w, y=(i*97)%358;
+   ctx.fillStyle=i%3?'#18171923':'#fff6dd24';ctx.fillRect(x,y,13+(i%7)*7,8+(i%6)*5);
+  }
+  ctx.save();ctx.translate(w*.5,0);
+  if(variant%2===0){
+   ctx.fillStyle='#222226';
+   ctx.fillRect(-298,85,596,240);
+   for(let q=-4;q<=4;q++){
+    ctx.fillStyle=q%2?'#8f8074':'#c3aea3';ctx.fillRect(q*65-24,112,48,54);
+    ctx.fillStyle='#9b8580';ctx.fillRect(q*65-23,204,46,99);
+   }
+   ctx.fillStyle='#292629';ctx.fillRect(-154,239,308,87);
+   ctx.font='bold 40px system-ui';ctx.fillStyle='#e8dfd3';ctx.fillText('FOOT LOCKER',-140,296);
+  }else{
+   for(let i=0;i<3;i++){
+    const x=(i-1)*154,y=104+(i%2)*37;
+    ctx.fillStyle='#302528';ctx.beginPath();ctx.arc(x,y,35,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle=i%2?'#d8b09a':'#352c31';ctx.beginPath();ctx.moveTo(x-51,y+37);ctx.lineTo(x+54,y+37);ctx.lineTo(x+72,y+160);ctx.lineTo(x-76,y+160);ctx.fill();
+    ctx.fillStyle='#a59286';ctx.fillRect(x-47,y+158,31,104);ctx.fillRect(x+14,y+158,31,104);
+   }
+  }
+  ctx.restore();
+  ctx.fillStyle='#ede3d9';ctx.font='bold 42px system-ui';ctx.fillText(caption,40,467,w-80);
+ }
+ ['1974','Sneakercultuur','Streetwear','Sportswear'].forEach((caption,i)=>{
+  const x=4.96+i*.79;
+  box(x,1.87,5.112,.72,.52,.06,metal);
+  sign(x,1.87,5.147,.68,.48,(ctx,w,h)=>picture(ctx,w,h,i,caption));
+ });
+ const plinth=paint('252527',.5),wood=paint('6c5546',.72);
+ box(6.15,.42,5.51,3.31,.84,.69,plinth,0,true);
+ box(6.15,.86,5.51,3.35,.058,.74,wood);
+ box(6.15,.55,5.869,3.18,.014,.024,warm);
+ box(6.15,1.15,5.84,3.28,.53,.024,glazing);
+ box(6.15,1.42,5.51,3.29,.026,.64,glazing);
+ for(const x of [4.51,7.79])box(x,1.15,5.51,.024,.53,.65,glazing);
+ for(const x of [4.51,7.79])box(x,1.15,5.84,.032,.55,.036,metal);
+ box(6.15,1.42,5.84,3.32,.031,.034,metal);
+ function sneaker(x,z,hex,rot=0,y=.92){
+  const tint=paint(hex,.7),rubber=paint('e4d8c6',.7),lace=paint('eae3db',.8);
+  const c=Math.cos(rot),s=Math.sin(rot);
+  function offset(dx,dz){return [x+dx*c+dz*s,z-dx*s+dz*c];}
+  function piece(dx,dy,dz,w,h,d,m){
+   const [px,pz]=offset(dx,dz);ellipsoid(px,y+dy,pz,w,h,d,m,0,rot);
+  }
+  piece(0,.026,0,.192,.053,.384,rubber);
+  piece(0,.075,.055,.174,.098,.253,tint);
+  piece(0,.126,-.094,.161,.195,.162,tint);
+  piece(0,.220,-.094,.083,.012,.097,black);
+  piece(.076,.092,-.005,.023,.021,.174,lace);
+  for(let i=0;i<4;i++){const [px,pz]=offset(0,-.038+i*.024);box(px,y+.131-i*.004,pz,.091,.012,.009,lace,rot);}
+ }
+ for(const [i,tone] of ['b12b39','dfc9ab','334a76','272a2e','557062','9b4432'].entries()){
+  sneaker(4.84+i*.52,5.49,tone,-.48+(i%3)*.24);
+ }
+ function outfit(x,z,top,tone,isSport=false){
+  box(x,.18,z,.57,.36,.53,black,0,true);
+  box(x,.372,z,.58,.031,.54,metal);
+  const shoes=paint('e3dbcf',.7),skin=paint('a5a3a2',.4),pants=paint(tone,.92);
+  for(const k of [-1,1]){
+   ellipsoid(x+k*.109,.417,z+.046,.145,.093,.256,shoes);
+   ellipsoid(x+k*.101,.745,z,.143,.678,.183,pants,k*.058);
+   ellipsoid(x+k*.098,1.032,z,.164,.48,.196,pants,k*.035);
+   ellipsoid(x+k*.249,1.445,z,.15,.55,.155,top,k*.14);
+   ellipsoid(x+k*.275,1.169,z+.008,.088,.134,.093,skin);
+  }
+  ellipsoid(x,1.48,z,.44,.55,.237,top);
+  ellipsoid(x,1.69,z,.115,.132,.122,skin);
+  ellipsoid(x,1.855,z,.177,.231,.168,skin);
+  if(isSport){
+   box(x,1.52,z+.1,.194,.082,.021,white);
+   box(x,1.69,z+.081,.32,.021,.033,white);
+   for(const k of [-1,1])box(x+k*.164,1.5,z+.02,.029,.27,.11,white);
+  }else{
+   ellipsoid(x,1.675,z-.075,.296,.20,.156,top);
+   box(x,1.47,z+.119,.013,.30,.013,silver);
+  }
+ }
+ outfit(4.78,6.40,paint('484c41',.92),'776e5e');
+ outfit(7.51,6.40,paint('9e2836',.93),'32323a',true);
+ sign(4.78,.19,6.678,.52,.24,(ctx,w,h)=>plate(ctx,w,h,'STREETWEAR',''));
+ sign(7.51,.19,6.678,.52,.24,(ctx,w,h)=>plate(ctx,w,h,'SPORTSWEAR',''));
+ box(7.54,.42,8.08,.7,.84,1.15,plinth,0,true);
+ box(7.54,.86,8.08,.74,.055,1.2,wood);
+ for(const [i,m] of [paint('383b52',.9),paint('724952',.95),paint('b9a18b',.9)].entries()){
+  box(7.54,.919,7.71+i*.37,.38,.093,.27,m);
+  box(7.54,.973,7.72+i*.37,.16,.017,.041,white);
+ }
+ function upload(data){
+  const buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);
+  return [buffer,data.length/15];
+ }
+ const structure=upload(opaque);
+ for(const object of [...decals,...glass])object.mesh=upload(object.data);
+ function draw([buffer,count]){
+  gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+  for(const [location,size,offset] of layout){
+   gl.enableVertexAttribArray(location);gl.vertexAttribPointer(location,size,gl.FLOAT,false,60,offset);
+  }
+  gl.drawArrays(gl.TRIANGLES,0,count);
+ }
+ const start=document.querySelector('#start'), aim=document.querySelector('#aim');
+ const location=document.querySelector('#location');
+ const keys=new Set(), movementKeys=new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight']);
+ let active=false, x=entrance,z=13.12,yaw=0,pitch=.035,needRender=true,drag=null,region='';
+ function reset(){x=entrance;z=13.12;yaw=0;pitch=.035;keys.clear();needRender=true;}
+ const radius=.20;
+ function reachable(nextX,nextZ){
+  if(nextX<1.53||nextX>10.38||nextZ<5.19||nextZ>15.31)return false;
+  if(nextZ<9.91&&(nextX<4.48||nextX>7.84))return false;
+  for(const [x0,x1,z0,z1] of solids){
+   const dx=nextX-Math.max(x0,Math.min(x1,nextX)),dz=nextZ-Math.max(z0,Math.min(z1,nextZ));
+   if(dx*dx+dz*dz<radius*radius)return false;
+  }
+  return true;
+ }
+ function motion(dt){
+  const longitudinal=Number(keys.has('KeyW')||keys.has('ArrowUp'))-Number(keys.has('KeyS')||keys.has('ArrowDown'));
+  const sideways=Number(keys.has('KeyD')||keys.has('ArrowRight'))-Number(keys.has('KeyA')||keys.has('ArrowLeft'));
+  if(!active||(!longitudinal&&!sideways))return;
+  const speed=2.15*dt/Math.hypot(longitudinal,sideways);
+  const dx=(longitudinal*Math.sin(yaw)+sideways*Math.cos(yaw))*speed;
+  const dz=(-longitudinal*Math.cos(yaw)+sideways*Math.sin(yaw))*speed;
+  if(reachable(x+dx,z))x+=dx;
+  if(reachable(x,z+dz))z+=dz;
+  needRender=true;
+ }
+ function render(){
+  const density=Math.min(1.7,devicePixelRatio||1);
+  view.width=Math.max(1,Math.round(view.clientWidth*density));view.height=Math.max(1,Math.round(view.clientHeight*density));
+  gl.viewport(0,0,view.width,view.height);
+  gl.clearColor(.07,.08,.10,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  const a=Math.sin(yaw),b=Math.cos(yaw),s=Math.sin(pitch),c=Math.cos(pitch);
+  const aspect=view.width/view.height, focal=1/Math.tan(Math.PI/5.5);
+  gl.uniform3f(uniforms.eye,x,1.63,z);gl.uniform3f(uniforms.right,b,0,a);
+  gl.uniform3f(uniforms.up,-a*s,c,b*s);gl.uniform3f(uniforms.forward,a*c,s,-b*c);
+  gl.uniform2f(uniforms.lens,Math.min(focal/aspect,2.1),focal);
+  gl.enable(gl.DEPTH_TEST);gl.disable(gl.BLEND);
+  gl.uniform1f(uniforms.useDecal,0);draw(structure);
+  gl.uniform1f(uniforms.useDecal,1);gl.uniform1i(uniforms.decal,0);
+  gl.activeTexture(gl.TEXTURE0);
+  for(const {texture,mesh} of decals){gl.bindTexture(gl.TEXTURE_2D,texture);draw(mesh);}
+  gl.uniform1f(uniforms.useDecal,0);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+  gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);gl.frontFace(gl.CCW);
+  const distance=({center:[a,b,c]})=>(a-x)**2+(b-1.63)**2+(c-z)**2;
+  gl.depthMask(false);for(const {mesh} of glass.sort((a,b)=>distance(b)-distance(a)))draw(mesh);gl.depthMask(true);
+  gl.disable(gl.CULL_FACE);
+  const current=z<9.87?'Kamer 1 · Historie & stijl':'Winkelstraat · Entree';
+  if(current!==region){region=current;location.textContent=current;}
+  view.dataset.ready='true';
+ }
+ function look(dx,dy){
+  yaw+=dx*.0026;pitch=Math.max(-1.26,Math.min(1.26,pitch-dy*.0026));needRender=true;
+ }
+ function lockMouse(){
+  if(!matchMedia('(pointer:coarse)').matches){
+   try{view.requestPointerLock?.()?.catch(()=>{});}catch{}
+  }
+ }
+ document.querySelector('#enter').addEventListener('click',()=>{
+  active=true;start.hidden=true;aim.hidden=false;view.focus();lockMouse();
+ });
+ document.querySelector('#restart').addEventListener('click',()=>{reset();view.focus();});
+ document.addEventListener('keydown',event=>{
+  if(active&&movementKeys.has(event.code)){event.preventDefault();keys.add(event.code);}
+ });
+ document.addEventListener('keyup',event=>keys.delete(event.code));
+ window.addEventListener('blur',()=>keys.clear());
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)keys.clear();});
+ document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElement!==view)keys.clear();});
+ document.addEventListener('mousemove',event=>{if(document.pointerLockElement===view)look(event.movementX,event.movementY);});
+ view.addEventListener('pointerdown',event=>{
+  if(!active||document.pointerLockElement===view)return;
+  drag={id:event.pointerId,x:event.clientX,y:event.clientY,moved:false};view.setPointerCapture(event.pointerId);
+ });
+ view.addEventListener('pointermove',event=>{
+  if(drag?.id!==event.pointerId)return;
+  const dx=event.clientX-drag.x,dy=event.clientY-drag.y;look(dx,dy);
+  drag={id:event.pointerId,x:event.clientX,y:event.clientY,moved:drag.moved||Math.abs(dx)+Math.abs(dy)>0};
+ });
+ view.addEventListener('pointerup',event=>{
+  if(drag?.id!==event.pointerId)return;
+  if(!drag.moved&&event.pointerType==='mouse')lockMouse();
+  drag=null;
+ });
+ view.addEventListener('pointercancel',()=>{drag=null;});
+ for(const button of document.querySelectorAll('[data-move]')){
+  button.addEventListener('pointerdown',event=>{
+   event.preventDefault();button.setPointerCapture(event.pointerId);keys.add(button.dataset.move);
+  });
+  for(const type of ['pointerup','pointercancel','lostpointercapture'])button.addEventListener(type,()=>keys.delete(button.dataset.move));
+ }
+ new ResizeObserver(()=>{needRender=true;}).observe(view);
+ let last=performance.now();
+ function frame(now){
+  motion(Math.min(.05,(now-last)/1000));last=now;
+  if(needRender){render();needRender=false;}
+  requestAnimationFrame(frame);
+ }
+ render();
+ requestAnimationFrame(frame);
+}
+</script></body></html>
